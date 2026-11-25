@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, ShieldCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { AppLink } from '../context/RouterContext';
+import { AppLink, type AppRoutePath } from '../context/RouterContext';
 import {
   EASE_PREMIUM,
   Reveal,
@@ -16,7 +16,19 @@ import {
   TextReveal,
 } from './motion/SiteEffects';
 
-export const FinalCTA: React.FC = () => {
+interface FinalCTAProps {
+  data?: Record<string, any>;
+}
+
+export const FinalCTA: React.FC<FinalCTAProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'AASAN BIMA EDUCATION · Insurance for a Secure Tomorrow.';
+  const title = data?.title ?? 'Your Journey Into the Insurance Industry Starts Here.';
+  const description =
+    data?.description ??
+    'Take the first step towards developing your knowledge and understanding of the insurance industry with AASAN BIMA EDUCATION.';
+  const ctaLabel = data?.ctaLabel ?? 'Enquire Now';
+  const ctaTo = (data?.ctaTo as AppRoutePath) || '/contact-us';
+
   return (
     <section className="py-16 sm:py-20 bg-white overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -60,22 +72,21 @@ export const FinalCTA: React.FC = () => {
                     >
                       <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                     </motion.span>
-                    <span>AASAN BIMA EDUCATION · Insurance for a Secure Tomorrow.</span>
+                    <span>{eyebrow}</span>
                   </div>
                 </StaggerItem>
 
                 <StaggerItem>
                   <TextReveal delayMs={40}>
                     <h2 className="text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold text-white leading-tight tracking-tight mb-4">
-                      Your Journey Into the Insurance Industry Starts Here.
+                      {title}
                     </h2>
                   </TextReveal>
                 </StaggerItem>
 
                 <StaggerItem>
                   <p className="text-base sm:text-lg text-white/85 leading-relaxed mb-8 max-w-2xl">
-                    Take the first step towards developing your knowledge and understanding of the
-                    insurance industry with AASAN BIMA EDUCATION.
+                    {description}
                   </p>
                 </StaggerItem>
 
@@ -83,10 +94,10 @@ export const FinalCTA: React.FC = () => {
                   <MagneticButton strength={0.2}>
                     <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                       <AppLink
-                        to="/contact-us"
+                        to={ctaTo}
                         className="group/cta inline-flex items-center justify-center gap-2 px-7 py-3.5 text-base font-bold text-[#0A2055] bg-[#E4B052] hover:bg-white rounded-lg transition-colors duration-200 shadow-[0_8px_22px_rgba(0,0,0,0.2)] hover:shadow-[0_14px_30px_rgba(228,176,82,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E4B052]"
                       >
-                        <span>Enquire Now</span>
+                        <span>{ctaLabel}</span>
                         <ArrowRight
                           className="w-4 h-4 transition-transform duration-200 group-hover/cta:translate-x-1"
                           aria-hidden="true"

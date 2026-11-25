@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, Phone, ShieldCheck, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import aasanBimaLogo from '../assets/images/aasan-bima-logo.png';
-import { COMPANY_CONFIG, NAV_ITEMS } from '../config/company';
+import { NAV_ITEMS } from '../config/company';
 import { AppLink, useAppRouter } from '../context/RouterContext';
+import { useCms } from '../context/CmsContext';
 import { BrandLogo } from './BrandLogo';
 import { EASE_PREMIUM } from './motion/MotionPrimitives';
 import { MagneticButton } from './motion/SiteEffects';
@@ -17,6 +18,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [logoError, setLogoError] = useState(false);
   const { currentPath } = useAppRouter();
+  const { settings } = useCms();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -32,8 +34,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
   };
 
   const phoneIsConfigured =
-    COMPANY_CONFIG.contact.phoneDisplay &&
-    !COMPANY_CONFIG.contact.phoneDisplay.includes('[ADD');
+    settings.phoneDisplay &&
+    !settings.phoneDisplay.includes('[ADD');
 
   const hasFaqInNav = NAV_ITEMS.some((item) => item.href === '/faq');
 
@@ -45,11 +47,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
           <div className="flex items-center gap-4 min-w-0">
             {phoneIsConfigured ? (
               <a
-                href={`tel:${COMPANY_CONFIG.contact.phoneDisplay.replace(/\s+/g, '')}`}
+                href={`tel:${settings.phoneDisplay.replace(/\s+/g, '')}`}
                 className="inline-flex items-center gap-1.5 text-white/90 hover:text-[#E4B052] transition-colors whitespace-nowrap shrink-0"
               >
                 <Phone className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                <span>Enquiry Desk: {COMPANY_CONFIG.contact.phoneDisplay}</span>
+                <span>Enquiry Desk: {settings.phoneDisplay}</span>
               </a>
             ) : (
               <AppLink
@@ -57,7 +59,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
                 className="inline-flex items-center gap-1.5 text-white/90 hover:text-[#E4B052] transition-colors whitespace-nowrap shrink-0"
               >
                 <Phone className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                <span>Enquiry Desk: {COMPANY_CONFIG.contact.phoneDisplay}</span>
+                <span>Enquiry Desk: {settings.phoneDisplay}</span>
               </AppLink>
             )}
             <span className="hidden md:inline text-white/30" aria-hidden="true">
@@ -65,13 +67,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
             </span>
             <span className="hidden md:inline-flex items-center gap-1.5 text-white/85 whitespace-nowrap">
               <ShieldCheck className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-              <span>{COMPANY_CONFIG.tagline}</span>
+              <span>{settings.tagline}</span>
             </span>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
             <span className="text-[#E4B052] font-semibold whitespace-nowrap">
-              Online Paid Internship Programme
+              {settings.topBarOfferText}
             </span>
             <span className="text-white/30" aria-hidden="true">
               ·
@@ -173,7 +175,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
                     whileTap={{ scale: 0.98 }}
                     className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-white bg-[#1455D9] hover:bg-[#0A2055] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 shadow-[0_2px_10px_rgba(20,85,217,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9] cursor-pointer"
                   >
-                    <span>Apply for Internship</span>
+                    <span>{settings.navbarCtaLabel || 'Apply for Internship'}</span>
                   </motion.button>
                 ) : (
                   <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
@@ -181,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
                       to="/contact-us"
                       className="hidden sm:inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-[#1455D9] hover:bg-[#0A2055] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 shadow-[0_2px_10px_rgba(20,85,217,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
                     >
-                      Apply for Internship
+                      {settings.navbarCtaLabel || 'Apply for Internship'}
                     </AppLink>
                   </motion.div>
                 )}

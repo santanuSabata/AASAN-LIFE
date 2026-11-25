@@ -171,13 +171,63 @@ const ROW_TWO_PARTNERS: PartnerBrand[] = [
 interface PlacementAssistanceSectionProps {
   studentCount?: number;
   className?: string;
+  data?: Record<string, any>;
+}
+
+const KNOWN_PARTNER_MAP = new Map<string, PartnerBrand>(
+  [...ROW_ONE_PARTNERS, ...ROW_TWO_PARTNERS].map((p) => [p.id, p])
+);
+
+function buildPartnerBrand(item: { id?: string; name: string }, idx: number): PartnerBrand {
+  const known = item.id ? KNOWN_PARTNER_MAP.get(item.id) : undefined;
+  if (known && known.name === item.name) {
+    return known;
+  }
+  const initials = item.name
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return {
+    id: item.id || `partner-${idx}`,
+    name: item.name,
+    renderLogo: () => (
+      <span className="inline-flex items-center gap-2 font-extrabold tracking-tight text-sm sm:text-base text-[#0A2055]">
+        <span className="w-6 h-6 rounded-md bg-[#1455D9] text-white text-xs font-black inline-flex items-center justify-center shrink-0">
+          {initials || 'P'}
+        </span>
+        <span className="leading-tight text-left">{item.name}</span>
+      </span>
+    ),
+  };
 }
 
 export const PlacementAssistanceSection: React.FC<PlacementAssistanceSectionProps> = ({
   studentCount = 30000,
   className = '',
+  data,
 }) => {
   const [marqueePaused, setMarqueePaused] = useState(false);
+
+  const eyebrow = data?.eyebrow ?? 'Placement & Career Ecosystem';
+  const titleLine1 = data?.titleLine1 ?? 'World class placement assistance';
+  const titlePrefix = data?.titlePrefix ?? 'that helped';
+  const resolvedCount =
+    typeof data?.studentCount === 'number' && !Number.isNaN(data.studentCount)
+      ? data.studentCount
+      : studentCount;
+  const titleSuffix = data?.titleSuffix ?? 'students';
+  const tickerLabel = data?.tickerLabel ?? 'Indian Insurance Broking & Career Ecosystem';
+
+  const resolvedPartners: PartnerBrand[] =
+    Array.isArray(data?.partners) && data.partners.length > 0
+      ? data.partners.map((p: { id?: string; name: string }, i: number) => buildPartnerBrand(p, i))
+      : [...ROW_ONE_PARTNERS, ...ROW_TWO_PARTNERS];
+
+  const half = Math.ceil(resolvedPartners.length / 2);
+  const rowOne = resolvedPartners.slice(0, half);
+  const rowTwo = resolvedPartners.slice(half);
 
   const renderPartnerRow = (partners: PartnerBrand[], rowKey: string) => (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 items-center gap-4 sm:gap-2 py-5">
@@ -242,17 +292,17 @@ export const PlacementAssistanceSection: React.FC<PlacementAssistanceSectionProp
         <Reveal direction="up">
           <div className="max-w-3xl mb-12 sm:mb-14">
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/20 text-[#1455D9] text-xs font-extrabold uppercase tracking-wider mb-3">
-              Placement &amp; Career Ecosystem
+              {eyebrow}
             </span>
             <TextReveal>
               <h2 className="text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.2] text-[#0A2055]">
-                World class placement assistance
+                {titleLine1}
                 <span className="block mt-1">
-                  that helped{' '}
+                  {titlePrefix}{' '}
                   <span className="text-[#1455D9]">
-                    <AnimatedCounter target={studentCount} suffix="+" durationMs={1600} />
+                    <AnimatedCounter target={resolvedCount} suffix="+" durationMs={1600} />
                   </span>{' '}
-                  students
+                  {titleSuffix}
                 </span>
               </h2>
             </TextReveal>
@@ -265,21 +315,25 @@ export const PlacementAssistanceSection: React.FC<PlacementAssistanceSectionProp
           className="rounded-3xl bg-white border border-[#0A2055]/12 px-4 sm:px-8 py-4 shadow-[0_14px_40px_rgba(10,32,85,0.07)]"
         >
           <StaggerGroup staggerDelay={0.08}>
-            <StaggerItem>{renderPartnerRow(ROW_ONE_PARTNERS, 'row-1')}</StaggerItem>
+            <StaggerItem>{renderPartnerRow(rowOne, 'row-1')}</StaggerItem>
 
-            {/* Animated Gradient Hairline Divider */}
-            <div className="relative h-px w-full bg-[#0A2055]/10 overflow-hidden">
-              <motion.div
-                aria-hidden="true"
-                initial={{ x: '-100%' }}
-                whileInView={{ x: '100%' }}
-                viewport={{ once: true, amount: 0.4 }}
-                transition={{ duration: 1.3, ease: EASE_PREMIUM }}
-                className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#1455D9]/65 to-transparent"
-              />
-            </div>
+            {rowTwo.length > 0 && (
+              <>
+                {/* Animated Gradient Hairline Divider */}
+                <div className="relative h-px w-full bg-[#0A2055]/10 overflow-hidden">
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ x: '-100%' }}
+                    whileInView={{ x: '100%' }}
+                    viewport={{ once: true, amount: 0.4 }}
+                    transition={{ duration: 1.3, ease: EASE_PREMIUM }}
+                    className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#1455D9]/65 to-transparent"
+                  />
+                </div>
 
-            <StaggerItem>{renderPartnerRow(ROW_TWO_PARTNERS, 'row-2')}</StaggerItem>
+                <StaggerItem>{renderPartnerRow(rowTwo, 'row-2')}</StaggerItem>
+              </>
+            )}
           </StaggerGroup>
         </SpotlightCard>
 
@@ -290,7 +344,7 @@ export const PlacementAssistanceSection: React.FC<PlacementAssistanceSectionProp
           className="mt-8 pt-6 border-t border-[#0A2055]/10 overflow-hidden"
         >
           <div className="flex items-center justify-between gap-4 mb-3 text-[11px] font-bold uppercase tracking-widest text-[#17233D]/60">
-            <span>Indian Insurance Broking &amp; Career Ecosystem</span>
+            <span>{tickerLabel}</span>
             <span>{marqueePaused ? 'Paused on Hover' : 'Hover strip to pause'}</span>
           </div>
 
@@ -304,12 +358,7 @@ export const PlacementAssistanceSection: React.FC<PlacementAssistanceSectionProp
               }
               className="flex shrink-0 items-center gap-8 pr-8"
             >
-              {[
-                ...ROW_ONE_PARTNERS,
-                ...ROW_TWO_PARTNERS,
-                ...ROW_ONE_PARTNERS,
-                ...ROW_TWO_PARTNERS,
-              ].map((item, idx) => (
+              {[...resolvedPartners, ...resolvedPartners].map((item, idx) => (
                 <span
                   key={`ticker-${item.id}-${idx}`}
                   className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-[#0A2055]/12 text-xs font-semibold text-[#0A2055] shadow-2xs whitespace-nowrap"

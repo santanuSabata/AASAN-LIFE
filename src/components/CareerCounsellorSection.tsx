@@ -30,30 +30,45 @@ const EXPERIENCE_OPTIONS = [
   'College student - 1st to pre-final year',
 ] as const;
 
-type ExperienceOption = (typeof EXPERIENCE_OPTIONS)[number];
-
 interface CounsellorFormState {
   name: string;
   email: string;
   phone: string;
-  experience: ExperienceOption;
+  experience: string;
 }
-
-const INITIAL_STATE: CounsellorFormState = {
-  name: '',
-  email: '',
-  phone: '',
-  experience: EXPERIENCE_OPTIONS[2],
-};
 
 interface CareerCounsellorSectionProps {
   className?: string;
+  data?: Record<string, any>;
 }
 
 export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = ({
   className = '',
+  data,
 }) => {
-  const [formState, setFormState] = useState<CounsellorFormState>(INITIAL_STATE);
+  const experienceOptions: string[] =
+    Array.isArray(data?.experienceOptions) && data.experienceOptions.length > 0
+      ? data.experienceOptions
+      : [...EXPERIENCE_OPTIONS];
+  const badgeTop = data?.badgeTop ?? 'Free Career Counselling';
+  const badgeBottom = data?.badgeBottom ?? 'Help & Support';
+  const mentorTitle = data?.mentorTitle ?? 'AASAN BIMA EDUCATION Mentors';
+  const mentorSubtitle =
+    data?.mentorSubtitle ??
+    '1-on-1 guidance on insurance career paths, syllabus fit, and paid internship eligibility';
+  const screenCaption = data?.screenCaption ?? 'Live 1-on-1 Counselling & Internship Guidance';
+  const mentorImageUrl = data?.mentorImageUrl || OneonOneCounselling;
+  const formHeading = data?.formHeading ?? 'Reach out to our career counsellor for free';
+  const submitLabel = data?.submitLabel ?? 'Book Free Counselling';
+
+  const initialFormState: CounsellorFormState = {
+    name: '',
+    email: '',
+    phone: '',
+    experience: experienceOptions[2] ?? experienceOptions[0] ?? '',
+  };
+
+  const [formState, setFormState] = useState<CounsellorFormState>(initialFormState);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -136,7 +151,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                   className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 text-xs font-semibold text-white shadow-lg absolute top-14 right-0 z-20"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                  <span>Free Career Counselling</span>
+                  <span>{badgeTop}</span>
                 </motion.div>
 
                 {/* Mentor Card with Image in Circle Shield Spot */}
@@ -146,7 +161,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                       <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1455D9] to-[#E4B052] p-0.5 mb-4 shadow-lg overflow-hidden">
                         {!imgError ? (
                           <img
-                            src={OneonOneCounselling}
+                            src={mentorImageUrl}
                             alt="One-on-one career counselling mentor"
                             onError={() => setImgError(true)}
                             className="w-full h-full rounded-full object-cover object-top bg-[#0A2055]"
@@ -158,10 +173,10 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                         )}
                       </div>
                       <p className="text-base font-bold text-white">
-                        AASAN BIMA EDUCATION Mentors
+                        {mentorTitle}
                       </p>
                       <p className="text-xs text-white/70 mt-1 max-w-xs">
-                        1-on-1 guidance on insurance career paths, syllabus fit, and paid internship eligibility
+                        {mentorSubtitle}
                       </p>
                     </div>
 
@@ -169,7 +184,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                     <div className="mx-auto w-full max-w-sm">
                       <div className="h-32 rounded-t-xl border-2 border-white/20 bg-[#050608] flex items-center justify-center px-4 text-center">
                         <span className="text-xs font-semibold text-[#E4B052] tracking-wide">
-                          Live 1-on-1 Counselling &amp; Internship Guidance
+                          {screenCaption}
                         </span>
                       </div>
                       <div className="h-3.5 rounded-b-xl bg-gradient-to-r from-white/15 via-white/30 to-white/15" />
@@ -184,7 +199,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                   className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/15 text-xs font-semibold text-white shadow-lg absolute bottom-10 left-0 z-20"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                  <span>Help &amp; Support</span>
+                  <span>{badgeBottom}</span>
                 </motion.div>
               </div>
             </ParallaxLayer>
@@ -197,7 +212,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
               className="rounded-2xl bg-[#0B0E14] border border-white/15 p-6 sm:p-8 shadow-[0_24px_60px_rgba(0,0,0,0.6)]"
             >
               <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight mb-6">
-                Reach out to our career counsellor for free
+                {formHeading}
               </h2>
 
               {submitted ? (
@@ -226,7 +241,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                     type="button"
                     onClick={() => {
                       setSubmitted(false);
-                      setFormState(INITIAL_STATE);
+                      setFormState(initialFormState);
                     }}
                     className="text-xs font-bold text-[#E4B052] hover:underline cursor-pointer"
                   >
@@ -327,7 +342,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                       Experience <span className="text-red-500">*</span>
                     </legend>
                     <StaggerGroup staggerDelay={0.05} className="space-y-2.5">
-                      {EXPERIENCE_OPTIONS.map((option) => {
+                      {experienceOptions.map((option) => {
                         const isSelected = formState.experience === option;
                         return (
                           <StaggerItem key={option}>
@@ -381,7 +396,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                         </>
                       ) : (
                         <>
-                          <span>Book Free Counselling</span>
+                          <span>{submitLabel}</span>
                           <Send className="w-4 h-4" aria-hidden="true" />
                         </>
                       )}

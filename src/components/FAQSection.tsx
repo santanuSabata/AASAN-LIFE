@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AppLink } from '../context/RouterContext';
-import { COMPANY_CONFIG } from '../config/company';
+import { useCms } from '../context/CmsContext';
 import {
   EASE_PREMIUM,
   Reveal,
@@ -116,6 +116,7 @@ export interface FAQSectionProps {
   onOpenModal?: () => void;
   showSupportCard?: boolean;
   className?: string;
+  data?: Record<string, any>;
 }
 
 export const FAQSection: React.FC<FAQSectionProps> = ({
@@ -123,14 +124,29 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
   onOpenModal,
   showSupportCard = true,
   className = '',
+  data,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<FaqCategoryFilter>('All');
+  const { settings } = useCms();
+  const resolvedItems: FaqItem[] =
+    Array.isArray(data?.items) && data.items.length > 0 ? data.items : items;
+  const eyebrow = data?.eyebrow ?? 'Quick Answers';
+  const title = data?.title ?? 'Common Questions About Getting Started';
+  const supportEyebrow = data?.supportEyebrow ?? 'Need Personal Guidance?';
+  const supportTitle = data?.supportTitle ?? 'Still have a question about the programme?';
+
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(resolvedItems[0]?.id ?? null);
+
+  const categories = useMemo(() => {
+    const dynamic = Array.from(new Set(resolvedItems.map((i) => i.category).filter(Boolean)));
+    const combined = Array.from(new Set([...FAQ_CATEGORIES.slice(1), ...dynamic]));
+    return ['All', ...combined];
+  }, [resolvedItems]);
 
   const filteredFaqs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
+    return resolvedItems.filter((item) => {
       const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
       const matchesQuery =
         !q ||
@@ -139,7 +155,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
         item.category.toLowerCase().includes(q);
       return matchesCat && matchesQuery;
     });
-  }, [items, selectedCategory, searchQuery]);
+  }, [resolvedItems, selectedCategory, searchQuery]);
 
   const toggleItem = (id: string) => {
     setOpenId((prev) => (prev === id ? null : id));
@@ -166,11 +182,11 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
         <Reveal direction="up" className="text-center max-w-2xl mx-auto mb-10">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/20 text-[#1455D9] text-xs font-extrabold uppercase tracking-wider mb-3">
             <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Quick Answers</span>
+            <span>{eyebrow}</span>
           </span>
           <TextReveal>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0A2055] tracking-tight">
-              Common Questions About Getting Started
+              {title}
             </h2>
           </TextReveal>
         </Reveal>
@@ -196,7 +212,7 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
             aria-label="Filter FAQs by category"
             className="flex flex-wrap items-center gap-2"
           >
-            {FAQ_CATEGORIES.map((category) => {
+            {categories.map((category) => {
               const isActive = selectedCategory === category;
               return (
                 <button
@@ -310,16 +326,16 @@ export const FAQSection: React.FC<FAQSectionProps> = ({
                 <div className="space-y-1.5 max-w-xl">
                   <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#C69232]">
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    <span>Need Personal Guidance?</span>
+                    <span>{supportEyebrow}</span>
                   </div>
                   <h3 className="text-xl sm:text-2xl font-extrabold text-[#0A2055]">
-                    Still have a question about the programme?
+                    {supportTitle}
                   </h3>
                   <p className="text-sm text-[#17233D]/75">
                     Reach out at{' '}
-                    <strong className="text-[#0A2055]">{COMPANY_CONFIG.contact.emailDisplay}</strong>{' '}
+                    <strong className="text-[#0A2055]">{settings.emailDisplay}</strong>{' '}
                     or call{' '}
-                    <strong className="text-[#0A2055]">{COMPANY_CONFIG.contact.phoneDisplay}</strong>.
+                    <strong className="text-[#0A2055]">{settings.phoneDisplay}</strong>.
                   </p>
                 </div>
 

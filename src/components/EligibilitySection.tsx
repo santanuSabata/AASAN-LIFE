@@ -104,10 +104,36 @@ const AUDIENCE_SEGMENTS: AudienceSegment[] = [
   },
 ];
 
-export const EligibilitySection: React.FC = () => {
-  const [selectedId, setSelectedId] = useState<string>(AUDIENCE_SEGMENTS[0].id);
-  const selectedSegment =
-    AUDIENCE_SEGMENTS.find((s) => s.id === selectedId) ?? AUDIENCE_SEGMENTS[0];
+const SEGMENT_ICONS = [GraduationCap, Award, Search, Compass, Shield];
+
+interface EligibilitySectionProps {
+  data?: Record<string, any>;
+}
+
+export const EligibilitySection: React.FC<EligibilitySectionProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'Who Can Apply';
+  const title = data?.title ?? 'Who Can Join Our Internship Programme?';
+  const description =
+    data?.description ??
+    'Our programme is designed for individuals who are interested in learning about the insurance industry.';
+  const ctaLabel = data?.ctaLabel ?? 'Start Your Journey';
+
+  const segments: AudienceSegment[] =
+    Array.isArray(data?.segments) && data.segments.length > 0
+      ? data.segments.map((seg: any, idx: number) => ({
+          id: seg.id || `segment-${idx}`,
+          title: seg.title || '',
+          summary: seg.summary || '',
+          challenge: seg.challenge || '',
+          approach: seg.approach || '',
+          takeaways: Array.isArray(seg.takeaways) ? seg.takeaways : [],
+          focusModules: seg.focusModules || '',
+          icon: SEGMENT_ICONS[idx % SEGMENT_ICONS.length],
+        }))
+      : AUDIENCE_SEGMENTS;
+
+  const [selectedId, setSelectedId] = useState<string>(segments[0].id);
+  const selectedSegment = segments.find((s) => s.id === selectedId) ?? segments[0];
   const SelectedIcon = selectedSegment.icon;
 
   return (
@@ -117,15 +143,14 @@ export const EligibilitySection: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-14">
-                    <span className="inline-block px-4 py-1.5 rounded-full bg-[#E4B052]/20 border border-[#C69232]/35 text-[#0A2055] text-[11px] font-extrabold uppercase tracking-[0.12em] mb-4">
-                      Who Can Apply
-                    </span>
+          <span className="inline-block px-4 py-1.5 rounded-full bg-[#E4B052]/20 border border-[#C69232]/35 text-[#0A2055] text-[11px] font-extrabold uppercase tracking-[0.12em] mb-4">
+            {eyebrow}
+          </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0A2055] tracking-tight mb-4">
-            Who Can Join Our Internship Programme?
+            {title}
           </h2>
           <p className="text-base sm:text-lg text-[#17233D]/80 leading-relaxed">
-            Our programme is designed for individuals who are interested in learning about the
-            insurance industry.
+            {description}
           </p>
         </div>
 
@@ -136,7 +161,7 @@ export const EligibilitySection: React.FC = () => {
             <p className="text-xs font-bold uppercase tracking-wider text-[#0A2055]/65 mb-1">
               Select Your Profile
             </p>
-            {AUDIENCE_SEGMENTS.map((segment) => {
+            {segments.map((segment) => {
               const Icon = segment.icon;
               const isActive = segment.id === selectedSegment.id;
 
@@ -259,7 +284,7 @@ export const EligibilitySection: React.FC = () => {
                   to="/contact-us"
                   className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm sm:text-base font-semibold text-white bg-[#1455D9] hover:bg-[#0A2055] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 shadow-[0_6px_18px_rgba(20,85,217,0.22)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
                 >
-                  <span>Start Your Journey</span>
+                  <span>{ctaLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </AppLink>
               </div>

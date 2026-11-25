@@ -116,7 +116,29 @@ function getEmbedUrl(rawUrl?: string): string | null {
   return null;
 }
 
-export const TestimonialsSection: React.FC = () => {
+interface TestimonialsSectionProps {
+  data?: Record<string, any>;
+}
+
+export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'Participant Experiences';
+  const title = data?.title ?? 'Student Success Stories';
+  const description =
+    data?.description ??
+    'Hear from past participants across India on how structured online insurance training built their clarity and confidence.';
+  const stories =
+    Array.isArray(data?.stories) && data.stories.length > 0
+      ? data.stories
+      : PARTICIPANT_STORIES;
+  const videoEyebrow = data?.videoEyebrow ?? 'Video Testimonials';
+  const videoTitle = data?.videoTitle ?? 'Watch Learner Video Walkthroughs';
+  const videoSubtitle =
+    data?.videoSubtitle ?? 'Click any story card to preview the video testimonial.';
+  const videoTestimonials: VideoTestimonialItem[] =
+    Array.isArray(data?.videoTestimonials) && data.videoTestimonials.length > 0
+      ? data.videoTestimonials
+      : VIDEO_TESTIMONIALS;
+
   const [cardsPerView, setCardsPerView] = useState<number>(getCardsPerView);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [activeVideo, setActiveVideo] = useState<VideoTestimonialItem | null>(null);
@@ -132,14 +154,14 @@ export const TestimonialsSection: React.FC = () => {
     const handleResize = () => {
       const nextPerView = getCardsPerView();
       setCardsPerView(nextPerView);
-      const maxIdx = Math.max(0, PARTICIPANT_STORIES.length - nextPerView);
+      const maxIdx = Math.max(0, stories.length - nextPerView);
       setCurrentIndex((prev) => Math.min(prev, maxIdx));
     };
 
     handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  }, [stories.length]);
 
   useEffect(() => {
     if (!activeVideo) return;
@@ -165,7 +187,7 @@ export const TestimonialsSection: React.FC = () => {
     }, 200);
   };
 
-  const maxIndex = Math.max(0, PARTICIPANT_STORIES.length - cardsPerView);
+  const maxIndex = Math.max(0, stories.length - cardsPerView);
   const totalPages = maxIndex + 1;
 
   const handlePrev = () => {
@@ -212,14 +234,13 @@ export const TestimonialsSection: React.FC = () => {
         >
           <div className="max-w-2xl">
             <p className="text-sm font-semibold text-[#1455D9] mb-2">
-              Participant Experiences
+              {eyebrow}
             </p>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#0A2055] tracking-tight mb-3">
-              Student Success Stories
+              {title}
             </h2>
             <p className="text-base sm:text-lg text-[#17233D]/80 leading-relaxed">
-              Hear from past participants across India on how structured online insurance training
-              built their clarity and confidence.
+              {description}
             </p>
           </div>
 
@@ -257,9 +278,9 @@ export const TestimonialsSection: React.FC = () => {
               transform: `translate3d(-${(currentIndex * 100) / cardsPerView}%, 0, 0)`,
             }}
           >
-            {PARTICIPANT_STORIES.map((story, idx) => (
+            {stories.map((story: any, idx: number) => (
               <div
-                key={story.id}
+                key={story.id || idx}
                 style={{
                   width: `${100 / cardsPerView}%`,
                   opacity: carouselView.isVisible ? 1 : 0,
@@ -355,15 +376,14 @@ export const TestimonialsSection: React.FC = () => {
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1455D9] mb-1.5">
                 <Video className="w-4 h-4 text-[#E4B052]" aria-hidden="true" />
-                <span>Video Testimonials</span>
+                <span>{videoEyebrow}</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-bold text-[#0A2055] tracking-tight">
-                Watch Learner Video Walkthroughs
+                {videoTitle}
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-[#17233D]/70 max-w-md">
-              Click any story card to preview the video testimonial. Add MP4 or YouTube URLs in{' '}
-              <code className="font-mono text-[#0A2055]">VIDEO_TESTIMONIALS</code>.
+              {videoSubtitle}
             </p>
           </div>
 
@@ -371,7 +391,7 @@ export const TestimonialsSection: React.FC = () => {
             ref={videoGridView.ref}
             className="grid grid-cols-1 md:grid-cols-3 gap-6"
           >
-            {VIDEO_TESTIMONIALS.map((item, idx) => {
+            {videoTestimonials.map((item, idx) => {
               const showThumb = Boolean(item.thumbnailUrl) && !brokenThumbs[item.id];
               return (
                 <article
@@ -463,11 +483,6 @@ export const TestimonialsSection: React.FC = () => {
             })}
           </div>
         </div>
-
-        <p className="mt-6 text-center text-xs text-[#17233D]/55">
-          Sample participant feedback shown for layout preview — manage entries in{' '}
-          <code className="font-mono text-[#0A2055]/75">src/config/company.ts</code>.
-        </p>
       </div>
 
       {/* Video Player Modal */}

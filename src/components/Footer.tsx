@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { COMPANY_CONFIG, NAV_ITEMS } from '../config/company';
+import { NAV_ITEMS } from '../config/company';
 import { AppLink } from '../context/RouterContext';
+import { useCms } from '../context/CmsContext';
 import { BrandLogo } from './BrandLogo';
 import { NewsletterSubscription } from './NewsletterSubscription';
 
 export const Footer: React.FC = () => {
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
+  const { settings } = useCms();
 
   const socialChannels = [
     {
       name: 'LinkedIn',
-      url: COMPANY_CONFIG.social.linkedinUrl.trim(),
+      url: settings.linkedinUrl.trim(),
       placeholder: '[ADD LINKEDIN URL]',
       icon: (
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -21,7 +23,7 @@ export const Footer: React.FC = () => {
     },
     {
       name: 'Instagram',
-      url: COMPANY_CONFIG.social.instagramUrl.trim(),
+      url: settings.instagramUrl.trim(),
       placeholder: '[ADD INSTAGRAM URL]',
       icon: (
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -31,7 +33,7 @@ export const Footer: React.FC = () => {
     },
     {
       name: 'Facebook',
-      url: COMPANY_CONFIG.social.facebookUrl.trim(),
+      url: settings.facebookUrl.trim(),
       placeholder: '[ADD FACEBOOK URL]',
       icon: (
         <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
@@ -57,10 +59,10 @@ export const Footer: React.FC = () => {
               <BrandLogo variant="light" />
             </AppLink>
             <p className="text-sm font-semibold text-[#E4B052] mb-3">
-              {COMPANY_CONFIG.tagline}
+              {settings.tagline}
             </p>
             <p className="text-sm text-white/75 leading-relaxed max-w-sm mb-6">
-              {COMPANY_CONFIG.shortDescription}
+              {settings.shortDescription}
             </p>
 
             {/* Social Media Bar */}
@@ -139,7 +141,7 @@ export const Footer: React.FC = () => {
                 <Phone className="w-4 h-4 text-[#E4B052] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="font-semibold text-white">Phone:</strong>{' '}
-                  {COMPANY_CONFIG.contact.phoneDisplay}
+                  {settings.phoneDisplay}
                 </span>
               </li>
               <li className="flex items-start gap-3">
@@ -149,21 +151,21 @@ export const Footer: React.FC = () => {
                 />
                 <span>
                   <strong className="font-semibold text-white">WhatsApp:</strong>{' '}
-                  {COMPANY_CONFIG.contact.whatsappDisplay}
+                  {settings.whatsappDisplay}
                 </span>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-[#E4B052] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="font-semibold text-white">Email:</strong>{' '}
-                  {COMPANY_CONFIG.contact.emailDisplay}
+                  {settings.emailDisplay}
                 </span>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 text-[#E4B052] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="font-semibold text-white">Address:</strong>{' '}
-                  {COMPANY_CONFIG.contact.addressDisplay}
+                  {settings.addressDisplay}
                 </span>
               </li>
             </ul>
@@ -172,8 +174,8 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar linking to dedicated Legal Pages */}
         <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-white/70">
-          <p>Copyright © 2026 AASAN BIMA EDUCATION. All Rights Reserved.</p>
-          <div className="flex items-center gap-6">
+          <p>{settings.copyrightText}</p>
+          <div className="flex flex-wrap items-center gap-6">
             <AppLink
               to="/privacy-policy"
               className="hover:text-white transition-colors underline-offset-4 hover:underline"
@@ -191,6 +193,12 @@ export const Footer: React.FC = () => {
               className="hover:text-white transition-colors underline-offset-4 hover:underline"
             >
               Disclaimer
+            </AppLink>
+            <AppLink
+              to="/admin"
+              className="text-[#E4B052] hover:text-white transition-colors underline-offset-4 hover:underline font-semibold"
+            >
+              Admin Panel
             </AppLink>
           </div>
         </div>

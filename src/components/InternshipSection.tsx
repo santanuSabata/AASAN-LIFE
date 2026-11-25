@@ -27,16 +27,42 @@ const PROGRAMME_SPECS = [
   },
 ];
 
-export const InternshipSection: React.FC = () => {
+const HIGHLIGHT_ICONS = [Laptop, Shield, Layers, Award];
+
+interface InternshipSectionProps {
+  data?: Record<string, any>;
+}
+
+export const InternshipSection: React.FC<InternshipSectionProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'Internship Programme';
+  const title = data?.title ?? 'Explore Our Online Paid Internship Programme';
+  const description =
+    data?.description ??
+    'Start your journey into the insurance industry with structured online training and industry-focused learning.';
+  const cardTitle = data?.cardTitle ?? 'Programme Overview';
+  const cardSubtitle = data?.cardSubtitle ?? 'AASAN BIMA EDUCATION · Insurance Industry Training';
+  const ctaLabel = data?.ctaLabel ?? 'Enquire About Programme';
+
+  const metrics: Array<{ label: string; value: string }> =
+    Array.isArray(data?.metrics) && data.metrics.length > 0 ? data.metrics : PROGRAMME_METRICS;
+
+  const highlights: string[] =
+    Array.isArray(data?.highlights) && data.highlights.length > 0
+      ? data.highlights
+      : PROGRAMME_HIGHLIGHTS.map((h) => h.label);
+
+  const specs: Array<{ label: string; value: string }> =
+    Array.isArray(data?.specs) && data.specs.length > 0 ? data.specs : PROGRAMME_SPECS;
+
   return (
     <section id="internship-programme" className="bg-white">
       {/* 4-Column Quick Overview Strip (cbacademy-style clean summary row) */}
       <div className="border-b border-[#0A2055]/10 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 lg:divide-x divide-[#0A2055]/10">
-            {PROGRAMME_METRICS.map((item, idx) => (
+            {metrics.map((item, idx) => (
               <div
-                key={item.label}
+                key={`${item.label}-${idx}`}
                 className={`pt-3 sm:pt-0 ${idx > 0 ? 'lg:pl-6' : ''}`}
               >
                 <p className="text-xs font-bold uppercase tracking-wider text-[#1455D9] mb-1">
@@ -63,29 +89,28 @@ export const InternshipSection: React.FC = () => {
             {/* Left Column */}
             <div className="lg:col-span-6">
               <p className="text-sm font-semibold text-[#E4B052] mb-2.5">
-                Internship Programme
+                {eyebrow}
               </p>
               <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-4">
-                Explore Our Online Paid Internship Programme
+                {title}
               </h2>
               <p className="text-base sm:text-lg text-white/85 leading-relaxed mb-8 max-w-xl">
-                Start your journey into the insurance industry with structured online training and
-                industry-focused learning.
+                {description}
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {PROGRAMME_HIGHLIGHTS.map((item) => {
-                  const Icon = item.icon;
+                {highlights.map((label, idx) => {
+                  const Icon = HIGHLIGHT_ICONS[idx % HIGHLIGHT_ICONS.length];
                   return (
                     <div
-                      key={item.label}
+                      key={`${label}-${idx}`}
                       className="flex items-center gap-3.5 p-4 rounded-xl bg-white/8 border border-white/12"
                     >
                       <div className="w-10 h-10 rounded-lg bg-[#1455D9] flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
                       </div>
                       <span className="text-sm sm:text-base font-semibold text-white">
-                        {item.label}
+                        {label}
                       </span>
                     </div>
                   );
@@ -99,10 +124,10 @@ export const InternshipSection: React.FC = () => {
                 <div className="flex items-center justify-between gap-4 pb-5 mb-6 border-b border-[#0A2055]/10">
                   <div>
                     <h3 className="text-xl sm:text-2xl font-bold text-[#0A2055]">
-                      Programme Overview
+                      {cardTitle}
                     </h3>
                     <p className="text-sm text-[#17233D]/70 mt-0.5">
-                      AASAN BIMA EDUCATION · Insurance Industry Training
+                      {cardSubtitle}
                     </p>
                   </div>
                   <div className="w-11 h-11 rounded-xl bg-[#F5F8FC] border border-[#0A2055]/10 flex items-center justify-center shrink-0">
@@ -111,9 +136,9 @@ export const InternshipSection: React.FC = () => {
                 </div>
 
                 <dl className="divide-y divide-[#0A2055]/10 mb-7">
-                  {PROGRAMME_SPECS.map((spec) => (
+                  {specs.map((spec, idx) => (
                     <div
-                      key={spec.label}
+                      key={`${spec.label}-${idx}`}
                       className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6"
                     >
                       <dt className="text-sm font-semibold text-[#0A2055] shrink-0">
@@ -130,7 +155,7 @@ export const InternshipSection: React.FC = () => {
                   to="/contact-us"
                   className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-base font-semibold text-white bg-[#1455D9] hover:bg-[#0A2055] rounded-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
                 >
-                  <span>Enquire About Programme</span>
+                  <span>{ctaLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </AppLink>
               </div>

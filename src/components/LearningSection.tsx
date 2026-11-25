@@ -93,9 +93,39 @@ const CURRICULUM_MODULES: CurriculumModule[] = [
   },
 ];
 
-export const LearningSection: React.FC = () => {
+const MODULE_ICONS = [
+  ShieldCheck,
+  Layers,
+  Building2,
+  FileCheck2,
+  Scale,
+  MessageSquareMore,
+];
+
+interface LearningSectionProps {
+  data?: Record<string, any>;
+}
+
+export const LearningSection: React.FC<LearningSectionProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'Programme Curriculum';
+  const title = data?.title ?? 'What Will You Learn During the Programme?';
+  const description =
+    data?.description ??
+    'Explore the 6 structured modules covering insurance fundamentals, corporate products, operations, risk assessment, and professional skills.';
+
+  const modules: CurriculumModule[] =
+    Array.isArray(data?.modules) && data.modules.length > 0
+      ? data.modules.map((m: any, idx: number) => ({
+          moduleCode: m.moduleCode || `Module ${String(idx + 1).padStart(2, '0')}`,
+          title: m.title || '',
+          description: m.description || '',
+          topics: Array.isArray(m.topics) ? m.topics : [],
+          icon: MODULE_ICONS[idx % MODULE_ICONS.length],
+        }))
+      : CURRICULUM_MODULES;
+
   const [expandedModule, setExpandedModule] = useState<string | null>(
-    CURRICULUM_MODULES[0].moduleCode
+    modules[0]?.moduleCode ?? null
   );
 
   const toggleModule = (code: string) => {
@@ -106,24 +136,21 @@ export const LearningSection: React.FC = () => {
     <section id="curriculum" className="py-16 sm:py-20 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-14">
-          <p className="text-sm font-semibold text-[#1455D9] mb-2">Programme Curriculum</p>
+          <p className="text-sm font-semibold text-[#1455D9] mb-2">{eyebrow}</p>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0A2055] tracking-tight mb-3">
-            What Will You Learn During the Programme?
+            {title}
           </h2>
-          <p className="text-base text-[#17233D]/75">
-            Explore the 6 structured modules covering insurance fundamentals, corporate products,
-            operations, risk assessment, and professional skills.
-          </p>
+          <p className="text-base text-[#17233D]/75">{description}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-          {CURRICULUM_MODULES.map((module) => {
+          {modules.map((module, idx) => {
             const Icon = module.icon;
             const isExpanded = expandedModule === module.moduleCode;
 
             return (
               <article
-                key={module.title}
+                key={`${module.moduleCode}-${idx}`}
                 className={`border rounded-2xl p-6 sm:p-7 transition-all duration-200 flex flex-col justify-between ${
                   isExpanded
                     ? 'bg-[#F5F8FC]/85 border-[#1455D9]/35 shadow-[0_10px_28px_rgba(10,32,85,0.07)]'
@@ -166,9 +193,9 @@ export const LearningSection: React.FC = () => {
                   <div className="accordion-panel" data-open={isExpanded}>
                     <div className="accordion-inner">
                       <ul className="pt-3 space-y-2">
-                        {module.topics.map((topic) => (
+                        {module.topics.map((topic, tIdx) => (
                           <li
-                            key={topic}
+                            key={`${topic}-${tIdx}`}
                             className="flex items-start gap-2 text-xs sm:text-sm text-[#17233D]/85"
                           >
                             <Check

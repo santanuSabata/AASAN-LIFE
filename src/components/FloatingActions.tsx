@@ -1,10 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUp, Bot, Phone, X } from 'lucide-react';
-import { COMPANY_CONFIG } from '../config/company';
 import { AppLink } from '../context/RouterContext';
-
-const DEFAULT_WHATSAPP_MESSAGE =
-  'Hello AASAN BIMA EDUCATION Team, I would like to know more about the Online Paid Internship Programme.';
+import { useCms } from '../context/CmsContext';
 
 interface FloatingActionsProps {
   isChatOpen: boolean;
@@ -15,6 +12,7 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
   isChatOpen,
   onToggleChat,
 }) => {
+  const { settings } = useCms();
   const [showTopButton, setShowTopButton] = useState(false);
 
   useEffect(() => {
@@ -34,15 +32,17 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
     });
   };
 
-  const phoneDigits = COMPANY_CONFIG.contact.phoneDisplay.replace(/[^+\d]/g, '');
-  const hasPhoneNumber =
-    Boolean(COMPANY_CONFIG.contact.phoneDisplay) &&
-    !COMPANY_CONFIG.contact.phoneDisplay.includes('[ADD');
+  const brandName = settings.brandName || 'AASAN BIMA EDUCATION';
+  const defaultWhatsappMessage = `Hello ${brandName} Team, I would like to know more about the Online Paid Internship Programme.`;
+
+  const phoneDisplay = settings.phoneDisplay || '';
+  const phoneDigits = phoneDisplay.replace(/[^+\d]/g, '');
+  const hasPhoneNumber = Boolean(phoneDisplay) && !phoneDisplay.includes('[ADD');
   const telUrl = hasPhoneNumber ? `tel:${phoneDigits}` : null;
 
-  const whatsappDigits = COMPANY_CONFIG.contact.whatsappDigits.replace(/\D/g, '');
+  const whatsappDigits = (settings.whatsappDigits || '').replace(/\D/g, '');
   const whatsappUrl = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(DEFAULT_WHATSAPP_MESSAGE)}`
+    ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(defaultWhatsappMessage)}`
     : null;
 
   return (
@@ -69,8 +69,8 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
       {telUrl ? (
         <a
           href={telUrl}
-          aria-label={`Call ${COMPANY_CONFIG.contact.phoneDisplay}`}
-          title={`Call ${COMPANY_CONFIG.contact.phoneDisplay}`}
+          aria-label={`Call ${phoneDisplay}`}
+          title={`Call ${phoneDisplay}`}
           className="w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(10,32,85,0.26)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
         >
           <Phone className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
@@ -79,7 +79,7 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
         <AppLink
           to="/contact-us"
           aria-label="Call or enquire via Contact page"
-          title="Enquire via Contact Us (set phoneDisplay in src/config/company.ts)"
+          title="Enquire via Contact Us"
           className="w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(10,32,85,0.26)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
         >
           <Phone className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
@@ -93,7 +93,7 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat on WhatsApp"
-          title="Chat with AASAN BIMA EDUCATION on WhatsApp"
+          title={`Chat with ${brandName} on WhatsApp`}
           className="w-12 h-12 rounded-full bg-[#1455D9] hover:bg-[#0A2055] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(20,85,217,0.3)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
         >
           <WhatsAppIcon />
@@ -102,20 +102,20 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
         <AppLink
           to="/contact-us"
           aria-label="Enquire via Contact page"
-          title="Enquire via Contact Us (set whatsappDigits in src/config/company.ts)"
+          title="Enquire via Contact Us"
           className="w-12 h-12 rounded-full bg-[#1455D9] hover:bg-[#0A2055] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(20,85,217,0.3)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
         >
           <WhatsAppIcon />
         </AppLink>
       )}
 
-      {/* 4. Gemini Advisor Chatbot Launcher (Bottom) */}
+      {/* 4. Advisor Chatbot Launcher (Bottom) */}
       <button
         type="button"
         onClick={onToggleChat}
         aria-expanded={isChatOpen}
-        aria-label={isChatOpen ? 'Close AASAN BIMA EDUCATION Advisor' : 'Open AASAN BIMA EDUCATION Advisor'}
-        title={isChatOpen ? 'Close AASAN BIMA EDUCATION Advisor' : 'Ask AASAN BIMA EDUCATION Advisor (Gemini)'}
+        aria-label={isChatOpen ? `Close ${brandName} Advisor` : `Open ${brandName} Advisor`}
+        title={isChatOpen ? `Close ${brandName} Advisor` : `Ask ${brandName} Advisor`}
         className="h-12 px-4 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_10px_26px_rgba(10,32,85,0.28)] inline-flex items-center gap-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
       >
         {isChatOpen ? (

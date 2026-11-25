@@ -176,6 +176,7 @@ function getTomorrowDateStringIST(): string {
 
 interface InstructorSectionProps {
   onOpenModal?: () => void;
+  data?: Record<string, any>;
 }
 
 const InstructorCard: React.FC<{
@@ -282,7 +283,9 @@ const InstructorCard: React.FC<{
   );
 };
 
-export const InstructorSection: React.FC<InstructorSectionProps> = () => {
+const PILLAR_ICONS = [Briefcase, Users, Award];
+
+export const InstructorSection: React.FC<InstructorSectionProps> = ({ data }) => {
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [modalEntered, setModalEntered] = useState(false);
   const [demoDate, setDemoDate] = useState(getTomorrowDateStringIST);
@@ -292,6 +295,33 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
   const [studentEmail, setStudentEmail] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [bookedCalendarUrl, setBookedCalendarUrl] = useState<string | null>(null);
+
+  const eyebrow = data?.eyebrow ?? 'Our Instructors';
+  const title = data?.title ?? 'Learn Directly From Lead Educators';
+  const description =
+    data?.description ??
+    'Build job-ready insurance skills under the mentorship of Mr. Parveen, Mr. Shantanu, and Ms. Pallavi Rajput through hands-on training, live case studies, and guided career support.';
+  const instructorsList: InstructorProfile[] = Array.isArray(data?.instructors)
+    ? data.instructors.map((inst: any, idx: number) => ({
+        id: inst.id || `inst-${idx}`,
+        name: inst.name || '',
+        role: inst.role || '',
+        badge: inst.badge || 'Lead Educator',
+        initials: inst.initials || (inst.name ? inst.name.slice(0, 2).toUpperCase() : 'LE'),
+        photoPath: inst.photoPath || '',
+        bio: inst.bio || '',
+        highlights: Array.isArray(inst.highlights) ? inst.highlights : [],
+      }))
+    : INSTRUCTORS;
+  const pillarsList = Array.isArray(data?.pillars)
+    ? data.pillars.map((p: any, idx: number) => ({
+        title: p.title || '',
+        description: p.description || '',
+        icon: PILLAR_ICONS[idx % PILLAR_ICONS.length],
+      }))
+    : SHARED_MENTORSHIP_PILLARS;
+  const primaryCta = data?.primaryCta ?? 'Book a Free Demo Session';
+  const secondaryCta = data?.secondaryCta ?? 'Explore Full Syllabus';
 
   const headerView = useInViewport(0.1);
   const cardsView = useInViewport(0.08);
@@ -386,15 +416,15 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
           className="max-w-3xl mx-auto text-center mb-14"
         >
           <span className="inline-block px-3.5 py-1.5 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/20 text-[#1455D9] text-xs font-extrabold tracking-wider uppercase mb-3 shadow-xs">
-            Our Instructors
+            {eyebrow}
           </span>
           <TextReveal delayMs={60}>
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#0A2055] tracking-tight mb-4 leading-tight">
-              Learn Directly From Lead Educators
+              {title}
             </h2>
           </TextReveal>
           <p className="text-base sm:text-lg text-[#17233D]/80 leading-relaxed">
-            Build job-ready insurance skills under the mentorship of Mr. Parveen, Mr. Shantanu, and Ms. Pallavi Rajput through hands-on training, live case studies, and guided career support.
+            {description}
           </p>
         </div>
 
@@ -403,7 +433,7 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
           ref={cardsView.ref}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 items-stretch"
         >
-          {INSTRUCTORS.map((instructor, idx) => (
+          {instructorsList.map((instructor, idx) => (
             <InstructorCard
               key={instructor.id}
               instructor={instructor}
@@ -427,11 +457,11 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
           className="mt-10 bg-[#F5F8FC] rounded-3xl border border-[#0A2055]/10 p-6 sm:p-8"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            {SHARED_MENTORSHIP_PILLARS.map((pillar, idx) => {
+            {pillarsList.map((pillar: any, idx: number) => {
               const Icon = pillar.icon;
               return (
                 <div
-                  key={pillar.title}
+                  key={`${pillar.title}-${idx}`}
                   style={{
                     opacity: pillarsView.isVisible ? 1 : 0,
                     transform: pillarsView.isVisible
@@ -463,7 +493,7 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
                 className="group/cta inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#0A2055] hover:bg-[#1455D9] active:scale-[0.98] text-white text-sm font-bold rounded-xl transition-all duration-200 cursor-pointer shadow-sm hover:shadow-[0_10px_25px_rgba(20,85,217,0.28)]"
               >
                 <Calendar className="w-4 h-4 text-[#E4B052] transition-transform duration-200 group-hover/cta:scale-110" />
-                <span>Book a Free Demo Session</span>
+                <span>{primaryCta}</span>
                 <ArrowRight className="w-4 h-4 text-[#E4B052] transition-transform duration-200 group-hover/cta:translate-x-1" />
               </button>
             </MagneticButton>
@@ -472,7 +502,7 @@ export const InstructorSection: React.FC<InstructorSectionProps> = () => {
               to="/what-you-learn"
               className="group/link inline-flex items-center gap-1.5 text-sm font-bold text-[#1455D9] hover:text-[#0A2055] transition-colors"
             >
-              <span>Explore Full Syllabus</span>
+              <span>{secondaryCta}</span>
               <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover/link:translate-x-1" />
             </AppLink>
           </div>

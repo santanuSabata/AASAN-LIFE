@@ -7,7 +7,7 @@ import {
   ShieldCheck,
   ArrowRight,
 } from 'lucide-react';
-import { AppLink } from '../context/RouterContext';
+import { AppLink, type AppRoutePath } from '../context/RouterContext';
 
 interface BenefitItem {
   title: string;
@@ -39,23 +39,49 @@ const BENEFITS: BenefitItem[] = [
   },
 ];
 
-export const BenefitsSection: React.FC = () => {
+const BENEFIT_ICONS = [MonitorPlay, BookCheck, BriefcaseBusiness, TrendingUp];
+
+interface BenefitsSectionProps {
+  data?: Record<string, any>;
+}
+
+export const BenefitsSection: React.FC<BenefitsSectionProps> = ({ data }) => {
+  const eyebrow = data?.eyebrow ?? 'Why Choose AASAN BIMA EDUCATION';
+  const title = data?.title ?? 'Why Start Your Insurance Learning Journey With Us?';
+  const benefits: BenefitItem[] =
+    Array.isArray(data?.benefits) && data.benefits.length > 0
+      ? data.benefits.map((b: any, idx: number) => ({
+          title: b.title || '',
+          description: b.description || '',
+          icon: BENEFIT_ICONS[idx % BENEFIT_ICONS.length],
+        }))
+      : BENEFITS;
+
+  const bannerEyebrow = data?.bannerEyebrow ?? 'AASAN BIMA EDUCATION Training Standard';
+  const bannerTitle =
+    data?.bannerTitle ?? 'Learn Insurance Concepts Clearly, Practically, and Online.';
+  const bannerDescription =
+    data?.bannerDescription ??
+    'Designed to help students, fresh graduates, job seekers, and aspiring professionals understand real-world insurance operations and products with confidence.';
+  const bannerCtaLabel = data?.bannerCtaLabel ?? 'Request Programme Info';
+  const bannerCtaTo = (data?.bannerCtaTo as AppRoutePath) || '/contact-us';
+
   return (
     <section id="benefits" className="py-16 sm:py-20 bg-[#F5F8FC]/65 border-t border-[#0A2055]/8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-14">
-          <p className="text-sm font-semibold text-[#1455D9] mb-2">Why Choose AASAN BIMA EDUCATION</p>
+          <p className="text-sm font-semibold text-[#1455D9] mb-2">{eyebrow}</p>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0A2055] tracking-tight">
-            Why Start Your Insurance Learning Journey With Us?
+            {title}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {BENEFITS.map((benefit) => {
+          {benefits.map((benefit, idx) => {
             const Icon = benefit.icon;
             return (
               <article
-                key={benefit.title}
+                key={`${benefit.title}-${idx}`}
                 className="bg-white border border-[#0A2055]/10 rounded-xl p-6 hover:border-[#1455D9]/35 hover:shadow-[0_10px_28px_rgba(10,32,85,0.06)] transition-all duration-200"
               >
                 <div className="w-12 h-12 rounded-xl bg-[#0A2055] flex items-center justify-center mb-5">
@@ -80,22 +106,21 @@ export const BenefitsSection: React.FC = () => {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E4B052]">
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                <span>AASAN BIMA EDUCATION Training Standard</span>
+                <span>{bannerEyebrow}</span>
               </div>
               <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-                Learn Insurance Concepts Clearly, Practically, and Online.
+                {bannerTitle}
               </h3>
               <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-                Designed to help students, fresh graduates, job seekers, and aspiring professionals
-                understand real-world insurance operations and products with confidence.
+                {bannerDescription}
               </p>
             </div>
 
             <AppLink
-              to="/contact-us"
+              to={bannerCtaTo}
               className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-bold text-[#0A2055] bg-[#E4B052] hover:bg-white rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
-              <span>Request Programme Info</span>
+              <span>{bannerCtaLabel}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </AppLink>
           </div>

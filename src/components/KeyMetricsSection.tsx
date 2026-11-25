@@ -64,9 +64,22 @@ const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   );
 };
 
-export const KeyMetricsSection: React.FC = () => {
+const FALLBACK_ICONS = [Users, Building2, Award];
+
+interface KeyMetricsSectionProps {
+  data?: Record<string, any>;
+}
+
+export const KeyMetricsSection: React.FC<KeyMetricsSectionProps> = ({ data }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const [hasEnteredView, setHasEnteredView] = useState(false);
+
+  const eyebrow = data?.eyebrow ?? 'Programme Milestones';
+  const title = data?.title ?? 'Key Metrics';
+  const description =
+    data?.description ??
+    'Measuring our commitment to structured online insurance learning and industry readiness.';
+  const metrics = Array.isArray(data?.metrics) ? data.metrics : KEY_METRICS;
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -104,22 +117,24 @@ export const KeyMetricsSection: React.FC = () => {
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-12">
-          <p className="text-sm font-semibold text-[#E4B052] mb-2">Programme Milestones</p>
+          <p className="text-sm font-semibold text-[#E4B052] mb-2">{eyebrow}</p>
           <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight mb-3">
-            Key Metrics
+            {title}
           </h2>
           <p className="text-base sm:text-lg text-white/80 leading-relaxed">
-            Measuring our commitment to structured online insurance learning and industry
-            readiness.
+            {description}
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {KEY_METRICS.map((metric) => {
-            const Icon = METRIC_ICONS[metric.id];
+          {metrics.map((metric: any, idx: number) => {
+            const Icon =
+              METRIC_ICONS[metric.id as KeyMetric['id']] ||
+              FALLBACK_ICONS[idx % FALLBACK_ICONS.length];
+            const numericVal = Number(metric.targetValue) || 0;
             return (
               <article
-                key={metric.id}
+                key={metric.id || `metric-${idx}`}
                 className="bg-white/8 border border-white/15 rounded-2xl p-7 sm:p-8 text-center flex flex-col items-center hover:bg-white/12 transition-colors"
               >
                 <div className="w-13 h-13 rounded-xl bg-[#1455D9] flex items-center justify-center mb-5 shadow-sm">
@@ -128,11 +143,11 @@ export const KeyMetricsSection: React.FC = () => {
 
                 <p
                   className="font-[family-name:var(--font-display)] text-4xl sm:text-5xl font-extrabold text-white tracking-tight mb-2"
-                  aria-label={`${metric.targetValue.toLocaleString('en-IN')}${metric.suffix} ${metric.label}`}
+                  aria-label={`${numericVal.toLocaleString('en-IN')}${metric.suffix || ''} ${metric.label}`}
                 >
                   <AnimatedCounter
-                    target={metric.targetValue}
-                    suffix={metric.suffix}
+                    target={numericVal}
+                    suffix={metric.suffix || ''}
                     shouldStart={hasEnteredView}
                   />
                 </p>
@@ -145,11 +160,6 @@ export const KeyMetricsSection: React.FC = () => {
             );
           })}
         </div>
-
-        <p className="mt-8 text-center text-xs text-white/55">
-          Sample figures shown for layout preview — update verified numbers in{' '}
-          <code className="font-mono text-white/80">src/config/company.ts</code>.
-        </p>
       </div>
     </section>
   );

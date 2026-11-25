@@ -209,6 +209,7 @@ export interface TeamMemberSectionProps {
   ctaLabel?: string;
   onCtaClick?: () => void;
   className?: string;
+  data?: Record<string, any>;
 }
 
 export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
@@ -219,9 +220,21 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
   ctaLabel = 'Book a Free Demo Session',
   onCtaClick,
   className = '',
+  data,
 }) => {
-  const totalPages = Math.max(1, Math.ceil(members.length / CARDS_PER_ROW));
+  const resolvedMembers: TeamMember[] =
+    Array.isArray(data?.members) && data.members.length > 0 ? data.members : members;
+  const resolvedEyebrow = data?.eyebrow ?? eyebrow;
+  const resolvedTitle = data?.title ?? title;
+  const resolvedDescription = data?.description ?? description;
+  const resolvedCtaLabel = data?.ctaLabel ?? ctaLabel;
+  const certBadge = data?.certBadge ?? 'ISO 9001:2015 Certified';
+  const certSubtitle =
+    data?.certSubtitle ?? 'Structured Mentorship, Operations & Placement Support';
+
+  const totalPages = Math.max(1, Math.ceil(resolvedMembers.length / CARDS_PER_ROW));
   const [[pageIndex, slideDirection], setPageState] = useState<[number, number]>([0, 1]);
+  const safePageIndex = Math.min(pageIndex, totalPages - 1);
 
   const handlePrev = () => {
     setPageState(([prevPage]) => [
@@ -244,8 +257,8 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
     ]);
   };
 
-  const startIdx = pageIndex * CARDS_PER_ROW;
-  const visibleMembers = members.slice(startIdx, startIdx + CARDS_PER_ROW);
+  const startIdx = safePageIndex * CARDS_PER_ROW;
+  const visibleMembers = resolvedMembers.slice(startIdx, startIdx + CARDS_PER_ROW);
 
   return (
     <section
@@ -262,7 +275,7 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 border border-[#E4B052]/40 text-xs font-bold uppercase tracking-[0.12em] text-[#E4B052] mb-3">
               <Users className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-              <span>{eyebrow}</span>
+              <span>{resolvedEyebrow}</span>
             </div>
 
             <TextReveal>
@@ -270,13 +283,13 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
                 id="team-section-heading"
                 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight"
               >
-                {title}
+                {resolvedTitle}
               </h2>
             </TextReveal>
           </div>
 
           <p className="text-sm sm:text-base text-white/85 leading-relaxed max-w-xl lg:text-right border-t lg:border-t-0 lg:border-l border-white/15 pt-4 lg:pt-0 lg:pl-6">
-            {description}
+            {resolvedDescription}
           </p>
         </Reveal>
 
@@ -285,7 +298,7 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
           <div className="flex items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2">
               {Array.from({ length: totalPages }).map((_, idx) => {
-                const active = idx === pageIndex;
+                const active = idx === safePageIndex;
                 return (
                   <button
                     key={idx}
@@ -301,7 +314,7 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
                 );
               })}
               <span className="ml-2 text-xs font-bold text-[#0A2055]/75">
-                Row {pageIndex + 1} / {totalPages}
+                Row {safePageIndex + 1} / {totalPages}
               </span>
             </div>
 
@@ -360,11 +373,11 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-[#0A2055]">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#0A2055] text-[#E4B052] font-bold">
                 <Award className="w-4 h-4 text-[#E4B052]" aria-hidden="true" />
-                <span>ISO 9001:2015 Certified</span>
+                <span>{certBadge}</span>
               </span>
               <span className="inline-flex items-center gap-1.5 text-[#0A2055] font-semibold">
                 <ShieldCheck className="w-4 h-4 text-[#1455D9]" aria-hidden="true" />
-                <span>Structured Mentorship, Operations &amp; Placement Support</span>
+                <span>{certSubtitle}</span>
               </span>
             </div>
 
@@ -375,7 +388,7 @@ export const TeamMemberSection: React.FC<TeamMemberSectionProps> = ({
                   onClick={onCtaClick}
                   className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-[#1455D9] hover:bg-[#0A2055] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
                 >
-                  {ctaLabel}
+                  {resolvedCtaLabel}
                 </button>
               </MagneticButton>
             )}

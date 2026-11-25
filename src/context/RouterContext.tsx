@@ -11,7 +11,8 @@ export type AppRoutePath =
   | '/contact-us'
   | '/privacy-policy'
   | '/terms-and-conditions'
-  | '/disclaimer';
+  | '/disclaimer'
+  | '/admin';
 
 export interface RouteMeta {
   path: AppRoutePath;
@@ -74,7 +75,12 @@ export const ROUTES: Record<AppRoutePath, RouteMeta> = {
     path: '/faq',
     label: 'FAQ',
     title: 'FAQ | AASAN BIMA EDUCATION',
-  }
+  },
+  '/admin': {
+    path: '/admin',
+    label: 'Admin Panel',
+    title: 'Admin CMS Panel | AASAN BIMA EDUCATION',
+  },
 };
 
 function normalizePath(rawPath: string): AppRoutePath {

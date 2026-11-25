@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { EnquiryFormFields } from './EnquiryFormFields';
-import { AppLink } from '../context/RouterContext';
+import { AppLink, type AppRoutePath } from '../context/RouterContext';
 import {
   EASE_PREMIUM,
   Reveal,
@@ -73,10 +73,39 @@ const CORE_SUBJECTS = [
 
 interface HeroSectionProps {
   onOpenModal?: () => void;
+  data?: Record<string, any>;
 }
 
-export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
+const SUBJECT_ICONS = [ShieldCheck, Layers, Building2, FileCheck2, Scale];
+
+export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal, data }) => {
   const [imageError, setImageError] = useState(false);
+
+  const batchBadge = data?.batchBadge ?? 'New Batch Starting 15th Oct';
+  const eyebrow =
+    data?.eyebrow ?? 'AASAN BIMA EDUCATION · Online Insurance Training & Paid Internship Programme';
+  const titlePrefix = data?.titlePrefix ?? 'Build Your Career in the';
+  const titleHighlight = data?.titleHighlight ?? 'Insurance Industry';
+  const description =
+    data?.description ??
+    "Learn. Train. Grow. Join AASAN BIMA EDUCATION's Online Paid Internship Programme and develop the knowledge and professional skills needed to explore opportunities in the insurance sector.";
+  const offerBadge = data?.offerBadge ?? '29% OFF';
+  const offerLabel = data?.offerLabel ?? 'Limited Time Offer';
+  const originalPrice = data?.originalPrice ?? '₹20,999/-';
+  const discountedPrice = data?.discountedPrice ?? '₹14,999/-';
+  const highlights: string[] = Array.isArray(data?.highlights) ? data.highlights : HIGHLIGHTS;
+  const subjectsLabel = data?.subjectsLabel ?? 'Master Insurance Domains & Tools';
+  const subjectNames: string[] = Array.isArray(data?.subjects)
+    ? data.subjects
+    : CORE_SUBJECTS.map((s) => s.label);
+  const primaryCta = data?.primaryCta ?? 'Book Free Demo Class';
+  const secondaryCta = data?.secondaryCta ?? 'Download Brochure';
+  const secondaryCtaTo = (data?.secondaryCtaTo as AppRoutePath) || '/internship-program';
+  const accreditationLeft = data?.accreditationLeft ?? 'ISO 9001:2015';
+  const accreditationRight = data?.accreditationRight ?? '100% Job Assistance';
+  const formEyebrow = data?.formEyebrow ?? 'AASAN BIMA EDUCATION · Online Training';
+  const formTitle = data?.formTitle ?? 'Enquire About Paid Internship Programme';
+  const bannerImageUrl = data?.bannerImageUrl || AasanBimaBanner;
 
   return (
     <section
@@ -111,70 +140,74 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
           {/* Left 7 Columns (Shows SECOND on mobile, FIRST on desktop) */}
           <StaggerGroup staggerDelay={0.07} className="order-2 lg:order-1 lg:col-span-7 space-y-6">
             {/* New Batch Pill Badge */}
-            <StaggerItem>
-              <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/25 text-[#1455D9] text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xs">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#1455D9] animate-pulse" />
-                <span>New Batch Starting 15th Oct</span>
-              </div>
-            </StaggerItem>
+            {batchBadge && (
+              <StaggerItem>
+                <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/25 text-[#1455D9] text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xs">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1455D9] animate-pulse" />
+                  <span>{batchBadge}</span>
+                </div>
+              </StaggerItem>
+            )}
 
             <StaggerItem>
-              <p className="text-sm font-semibold text-[#1455D9]">
-                AASAN BIMA EDUCATION · Online Insurance Training &amp; Paid Internship Programme
-              </p>
+              <p className="text-sm font-semibold text-[#1455D9]">{eyebrow}</p>
             </StaggerItem>
 
             <StaggerItem>
               <h1 className="text-[clamp(2.25rem,4.2vw,3.65rem)] font-extrabold text-[#0A2055] leading-[1.12] tracking-tight">
-                Build Your Career in the{' '}
-                <span className="text-[#1455D9]">Insurance Industry</span>
+                {titlePrefix}{' '}
+                <span className="text-[#1455D9]">{titleHighlight}</span>
               </h1>
             </StaggerItem>
 
             <StaggerItem>
               <p className="text-base sm:text-lg text-[#17233D]/80 leading-relaxed max-w-2xl">
-                Learn. Train. Grow. Join AASAN BIMA EDUCATION&apos;s Online Paid Internship Programme and develop
-                the knowledge and professional skills needed to explore opportunities in the insurance
-                sector.
+                {description}
               </p>
             </StaggerItem>
 
             {/* Limited Time Offer Pricing Card */}
-            <StaggerItem>
-              <SpotlightCard
-                spotlightColor="rgba(20, 85, 217, 0.08)"
-                className="relative inline-block w-full max-w-lg bg-white rounded-2xl border border-[#1455D9]/20 p-5 shadow-[0_10px_30px_rgba(20,85,217,0.08)] my-2"
-              >
-                {/* Floating Offer Badge */}
-                <motion.div
-                  animate={{ y: [0, -3, 0] }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="absolute -top-3.5 right-6 bg-gradient-to-r from-rose-600 to-red-500 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 tracking-wider uppercase"
+            {(originalPrice || discountedPrice) && (
+              <StaggerItem>
+                <SpotlightCard
+                  spotlightColor="rgba(20, 85, 217, 0.08)"
+                  className="relative inline-block w-full max-w-lg bg-white rounded-2xl border border-[#1455D9]/20 p-5 shadow-[0_10px_30px_rgba(20,85,217,0.08)] my-2"
                 >
-                  <span>29% OFF</span>
-                  <span>🔥</span>
-                </motion.div>
+                  {offerBadge && (
+                    <motion.div
+                      animate={{ y: [0, -3, 0] }}
+                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                      className="absolute -top-3.5 right-6 bg-gradient-to-r from-rose-600 to-red-500 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 tracking-wider uppercase"
+                    >
+                      <span>{offerBadge}</span>
+                    </motion.div>
+                  )}
 
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Limited Time Offer
-                </p>
-                <div className="flex items-baseline gap-4 flex-wrap">
-                  <span className="text-lg sm:text-xl font-bold text-slate-400 line-through">
-                    ₹20,999/-
-                  </span>
-                  <span className="text-3xl sm:text-4xl font-extrabold text-[#1455D9] tracking-tight">
-                    ₹14,999/-
-                  </span>
-                </div>
-              </SpotlightCard>
-            </StaggerItem>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                    {offerLabel}
+                  </p>
+                  <div className="flex items-baseline gap-4 flex-wrap">
+                    {originalPrice && (
+                      <span className="text-lg sm:text-xl font-bold text-slate-400 line-through">
+                        {originalPrice}
+                      </span>
+                    )}
+                    {discountedPrice && (
+                      <span className="text-3xl sm:text-4xl font-extrabold text-[#1455D9] tracking-tight">
+                        {discountedPrice}
+                      </span>
+                    )}
+                  </div>
+                </SpotlightCard>
+              </StaggerItem>
+            )}
 
             {/* Key Programme Attributes Row */}
             <StaggerItem>
               <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
-                {HIGHLIGHTS.map((point) => (
+                {highlights.map((point, idx) => (
                   <li
-                    key={point}
+                    key={`${point}-${idx}`}
                     className="group/item flex items-center gap-2.5 text-sm font-semibold text-[#0A2055]"
                   >
                     <CheckCircle2
@@ -191,14 +224,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
             <StaggerItem>
               <div className="pt-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-[#0A2055]/65 mb-3">
-                  Master Insurance Domains &amp; Tools
+                  {subjectsLabel}
                 </p>
                 <div className="flex flex-wrap gap-2.5">
-                  {CORE_SUBJECTS.map((subject) => {
-                    const Icon = subject.icon;
+                  {subjectNames.map((label, idx) => {
+                    const Icon = SUBJECT_ICONS[idx % SUBJECT_ICONS.length];
                     return (
                       <motion.span
-                        key={subject.label}
+                        key={`${label}-${idx}`}
                         whileHover={{ y: -2, scale: 1.02 }}
                         transition={{ duration: 0.18, ease: EASE_PREMIUM }}
                         className="group/pill inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#0A2055] border border-black/10 text-xs sm:text-sm font-semibold text-white shadow-sm cursor-default"
@@ -207,7 +240,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                           className="w-4 h-4 text-[#E4B052] transition-transform duration-200 group-hover/pill:rotate-6"
                           aria-hidden="true"
                         />
-                        <span>{subject.label}</span>
+                        <span>{label}</span>
                       </motion.span>
                     );
                   })}
@@ -233,7 +266,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                           aria-hidden="true"
                         />
                       </span>
-                      <span>Book Free Demo Class</span>
+                      <span>{primaryCta}</span>
                     </motion.button>
                   ) : (
                     <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
@@ -247,7 +280,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                             aria-hidden="true"
                           />
                         </span>
-                        <span>Book Free Demo Class</span>
+                        <span>{primaryCta}</span>
                       </AppLink>
                     </motion.div>
                   )}
@@ -256,10 +289,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                 <MagneticButton strength={0.15}>
                   <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                     <AppLink
-                      to="/internship-program"
+                      to={secondaryCtaTo}
                       className="group/sec inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold text-[#0A2055] bg-white hover:bg-[#F5F8FC] border-2 border-[#0A2055]/15 hover:border-[#1455D9] rounded-xl transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
                     >
-                      <span>Download Brochure</span>
+                      <span>{secondaryCta}</span>
                       <ArrowRight
                         className="w-4 h-4 text-[#1455D9] transition-transform duration-200 group-hover/sec:translate-x-1"
                         aria-hidden="true"
@@ -273,10 +306,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
             {/* Bottom accreditation row */}
             <StaggerItem>
               <div className="flex items-center gap-4 pt-2 text-xs font-semibold text-slate-500">
-                <span>ISO 9001:2015</span>
+                <span>{accreditationLeft}</span>
                 <span className="w-1 h-1 rounded-full bg-slate-300" />
                 <span className="flex items-center gap-1.5 text-[#1455D9]">
-                  <ShieldCheck className="w-4 h-4" /> 100% Job Assistance
+                  <ShieldCheck className="w-4 h-4" /> {accreditationRight}
                 </span>
               </div>
             </StaggerItem>
@@ -295,8 +328,9 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                   <div className="relative h-64 sm:h-72 w-full bg-[#EAF0FA] overflow-hidden">
                     {!imageError ? (
                       <img
-                        src={AasanBimaBanner}
+                        src={bannerImageUrl}
                         alt="Aasan Bima Insurance Internship Program"
+                        referrerPolicy="no-referrer"
                         onError={() => setImageError(true)}
                         className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                       />
@@ -311,10 +345,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                   <div className="p-5 sm:p-6">
                     <div className="mb-4 pb-3 border-b border-[#0A2055]/10">
                       <p className="text-xs font-bold uppercase tracking-wider text-[#1455D9]">
-                        AASAN BIMA EDUCATION · Online Training
+                        {formEyebrow}
                       </p>
                       <h2 className="text-lg font-extrabold text-[#0A2055] leading-snug">
-                        Enquire About Paid Internship Programme
+                        {formTitle}
                       </h2>
                     </div>
                     <EnquiryFormFields idPrefix="hero" compact />

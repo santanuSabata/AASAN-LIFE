@@ -1,0 +1,234 @@
+{
+  "entities": {
+    "CmsPage": {
+      "title": "CMS Page Configuration",
+      "description": "Stores editable SEO metadata, section ordering, visibility toggles, and structured section content for a single website page.",
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Unique slug identifier for the page matching the Firestore document ID."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "SEO page title displayed in browser tab and metadata."
+        },
+        "metaDescription": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "SEO meta description for search engines."
+        },
+        "metaKeywords": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Comma-separated SEO keywords."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit publication flag enabling public read access."
+        },
+        "sections": {
+          "type": "array",
+          "description": "Ordered list (max 30) of page section blocks with visibility toggle and editable content maps."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last published update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who last updated the page."
+        }
+      },
+      "required": [
+        "pageId",
+        "title",
+        "metaDescription",
+        "metaKeywords",
+        "isPublic",
+        "sections",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "CmsSettings": {
+      "title": "Global Site Settings",
+      "description": "Stores global branding, header, footer, social links, and contact details shown across all pages.",
+      "type": "object",
+      "properties": {
+        "settingId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Settings document identifier matching the Firestore document ID."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit publication flag enabling public read access."
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Official organization name."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 250,
+          "description": "Brand slogan shown in top bar and footer."
+        },
+        "shortDescription": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Short brand overview shown in footer."
+        },
+        "phoneDisplay": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Formatted public contact phone number."
+        },
+        "whatsappDisplay": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Formatted public WhatsApp number."
+        },
+        "whatsappDigits": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Numeric WhatsApp number with country code."
+        },
+        "emailDisplay": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Public contact email address."
+        },
+        "addressDisplay": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Public office address."
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "LinkedIn profile URL."
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Instagram profile URL."
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Facebook profile URL."
+        },
+        "copyrightText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Footer copyright line."
+        },
+        "topBarOfferText": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Highlight text shown in the top utility bar."
+        },
+        "navbarCtaLabel": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Primary CTA button text in the navbar."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who last updated settings."
+        }
+      },
+      "required": [
+        "settingId",
+        "isPublic",
+        "companyName",
+        "tagline",
+        "shortDescription",
+        "phoneDisplay",
+        "whatsappDisplay",
+        "whatsappDigits",
+        "emailDisplay",
+        "addressDisplay",
+        "linkedinUrl",
+        "instagramUrl",
+        "facebookUrl",
+        "copyrightText",
+        "topBarOfferText",
+        "navbarCtaLabel",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminUser": {
+      "title": "Authorized Administrator",
+      "description": "Trusted allowlist record granting CMS write privileges to a verified Firebase Auth user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Verified email address of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "RBAC role identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when admin role was granted."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable UID of the admin who granted access."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "role",
+        "createdAt",
+        "createdBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/cms_pages/{pageId}": {
+      "schema": { "$ref": "#/entities/CmsPage" },
+      "description": "Publicly readable, admin-writable page content and section layout documents."
+    },
+    "/cms_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CmsSettings" },
+      "description": "Publicly readable, admin-writable global site settings documents."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Strictly isolated RBAC collection storing authorized administrator records."
+    }
+  }
+}

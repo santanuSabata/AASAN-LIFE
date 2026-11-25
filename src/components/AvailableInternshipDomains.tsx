@@ -89,6 +89,36 @@ export const DEFAULT_INSURANCE_DOMAINS: InternshipDomain[] = [
   } 
 ];
 
+const DOMAIN_STYLES = [
+  {
+    accentTopClass: 'border-t-4 border-t-[#1455D9]',
+    iconBgClass: 'bg-[#1455D9]/10',
+    iconColorClass: 'text-[#1455D9]',
+    buttonBorderClass: 'border-[#1455D9]',
+    buttonTextClass: 'text-[#1455D9]',
+    buttonHoverClass: 'hover:bg-[#1455D9] hover:text-white',
+    icon: ClipboardCheck,
+  },
+  {
+    accentTopClass: 'border-t-4 border-t-[#C69232]',
+    iconBgClass: 'bg-[#E4B052]/20',
+    iconColorClass: 'text-[#0A2055]',
+    buttonBorderClass: 'border-[#C69232]',
+    buttonTextClass: 'text-[#0A2055]',
+    buttonHoverClass: 'hover:bg-[#0A2055] hover:text-[#E4B052]',
+    icon: ShieldCheck,
+  },
+  {
+    accentTopClass: 'border-t-4 border-t-[#0A2055]',
+    iconBgClass: 'bg-[#0A2055]/10',
+    iconColorClass: 'text-[#0A2055]',
+    buttonBorderClass: 'border-[#0A2055]',
+    buttonTextClass: 'text-[#0A2055]',
+    buttonHoverClass: 'hover:bg-[#0A2055] hover:text-white',
+    icon: TrendingUp,
+  },
+];
+
 export interface AvailableInternshipDomainsProps {
   domains?: InternshipDomain[];
   eyebrow?: string;
@@ -96,6 +126,7 @@ export interface AvailableInternshipDomainsProps {
   description?: string;
   onSelectDomain?: (domain: InternshipDomain) => void;
   className?: string;
+  data?: Record<string, any>;
 }
 
 export const AvailableInternshipDomains: React.FC<AvailableInternshipDomainsProps> = ({
@@ -105,7 +136,26 @@ export const AvailableInternshipDomains: React.FC<AvailableInternshipDomainsProp
   description = 'Each track is structured around practical insurance concepts and real-world workflows. Build practical skills with guided modules and task-based assignments.',
   onSelectDomain,
   className = '',
+  data,
 }) => {
+  const resolvedEyebrow = data?.eyebrow ?? eyebrow;
+  const resolvedTitle = data?.title ?? title;
+  const resolvedDescription = data?.description ?? description;
+  const resolvedDomains: InternshipDomain[] =
+    Array.isArray(data?.domains) && data.domains.length > 0
+      ? data.domains.map((item: any, idx: number) => {
+          const style = DOMAIN_STYLES[idx % DOMAIN_STYLES.length];
+          return {
+            id: item.id || `domain-${idx}`,
+            title: item.title || '',
+            description: item.description || '',
+            topics: Array.isArray(item.topics) ? item.topics : [],
+            ctaLabel: item.ctaLabel || 'Apply Now →',
+            ...style,
+          };
+        })
+      : domains;
+
   return (
     <section
       id="internship-domains"
@@ -116,18 +166,18 @@ export const AvailableInternshipDomains: React.FC<AvailableInternshipDomainsProp
         {/* Centered Pill Eyebrow, Title & Description */}
         <Reveal direction="up" className="text-center max-w-2xl mx-auto mb-12">
           <span className="inline-block px-4 py-1.5 rounded-full bg-[#E4B052]/20 border border-[#C69232]/35 text-[#0A2055] text-[11px] font-extrabold uppercase tracking-[0.12em] mb-4">
-            {eyebrow}
+            {resolvedEyebrow}
           </span>
 
           <h2
             id="internship-domains-heading"
             className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#0A2055] tracking-tight mb-3"
           >
-            {title}
+            {resolvedTitle}
           </h2>
 
           <p className="text-sm sm:text-base text-[#17233D]/75 leading-relaxed">
-            {description}
+            {resolvedDescription}
           </p>
         </Reveal>
 
@@ -136,7 +186,7 @@ export const AvailableInternshipDomains: React.FC<AvailableInternshipDomainsProp
           staggerDelay={0.07}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
-          {domains.map((domain) => {
+          {resolvedDomains.map((domain) => {
             const Icon = domain.icon;
             return (
               <StaggerItem key={domain.id} className="h-full">
@@ -161,9 +211,9 @@ export const AvailableInternshipDomains: React.FC<AvailableInternshipDomainsProp
 
                     {/* Check-Prefixed Topic Pills */}
                     <div className="flex flex-wrap gap-2 mb-7">
-                      {domain.topics.map((topic) => (
+                      {domain.topics.map((topic, idx) => (
                         <span
-                          key={topic}
+                          key={`${topic}-${idx}`}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F8FC] border border-[#0A2055]/10 text-xs font-semibold text-[#0A2055]"
                         >
                           <CheckCircle2

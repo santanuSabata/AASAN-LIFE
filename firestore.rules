@@ -1,0 +1,288 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net — Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlugId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sabatasantanu@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -------------------------------------------------------------------------
+    function isValidSectionsList(sections) {
+      return sections is list
+        && sections.size() <= 30
+        && (
+          sections.size() == 0
+          || (
+            sections[0] is map
+            && sections[0].keys().hasAll(['id', 'type', 'label', 'visible', 'order', 'data'])
+            && sections[0].keys().hasOnly(['id', 'type', 'label', 'visible', 'order', 'data'])
+            && sections[0].id is string && sections[0].id.size() >= 1 && sections[0].id.size() <= 64
+            && sections[0].type is string && sections[0].type.size() >= 1 && sections[0].type.size() <= 64
+            && sections[0].label is string && sections[0].label.size() >= 1 && sections[0].label.size() <= 120
+            && sections[0].visible is bool
+            && sections[0].order is number
+            && sections[0].data is map
+          )
+        );
+    }
+
+    function isValidCmsPage(data, pageId) {
+      return data.keys().hasAll([
+          'pageId',
+          'title',
+          'metaDescription',
+          'metaKeywords',
+          'isPublic',
+          'sections',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'pageId',
+          'title',
+          'metaDescription',
+          'metaKeywords',
+          'isPublic',
+          'sections',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidSlugId(data.pageId)
+        && data.pageId == pageId
+        && data.title is string && data.title.size() <= 200
+        && data.metaDescription is string && data.metaDescription.size() <= 500
+        && data.metaKeywords is string && data.metaKeywords.size() <= 400
+        && data.isPublic is bool && data.isPublic == true
+        && isValidSectionsList(data.sections)
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidCmsSettings(data, settingId) {
+      return data.keys().hasAll([
+          'settingId',
+          'isPublic',
+          'companyName',
+          'tagline',
+          'shortDescription',
+          'phoneDisplay',
+          'whatsappDisplay',
+          'whatsappDigits',
+          'emailDisplay',
+          'addressDisplay',
+          'linkedinUrl',
+          'instagramUrl',
+          'facebookUrl',
+          'copyrightText',
+          'topBarOfferText',
+          'navbarCtaLabel',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'settingId',
+          'isPublic',
+          'companyName',
+          'tagline',
+          'shortDescription',
+          'phoneDisplay',
+          'whatsappDisplay',
+          'whatsappDigits',
+          'emailDisplay',
+          'addressDisplay',
+          'linkedinUrl',
+          'instagramUrl',
+          'facebookUrl',
+          'copyrightText',
+          'topBarOfferText',
+          'navbarCtaLabel',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidSlugId(data.settingId)
+        && data.settingId == settingId
+        && data.isPublic is bool && data.isPublic == true
+        && data.companyName is string && data.companyName.size() <= 150
+        && data.tagline is string && data.tagline.size() <= 250
+        && data.shortDescription is string && data.shortDescription.size() <= 600
+        && data.phoneDisplay is string && data.phoneDisplay.size() <= 60
+        && data.whatsappDisplay is string && data.whatsappDisplay.size() <= 60
+        && data.whatsappDigits is string && data.whatsappDigits.size() <= 30
+        && data.emailDisplay is string && data.emailDisplay.size() <= 150
+        && data.addressDisplay is string && data.addressDisplay.size() <= 300
+        && data.linkedinUrl is string && data.linkedinUrl.size() <= 300
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.facebookUrl is string && data.facebookUrl.size() <= 300
+        && data.copyrightText is string && data.copyrightText.size() <= 200
+        && data.topBarOfferText is string && data.topBarOfferText.size() <= 120
+        && data.navbarCtaLabel is string && data.navbarCtaLabel.size() <= 60
+        && data.updatedAt == request.time
+        && data.updatedBy is string
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAdminUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt', 'createdBy'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt', 'createdBy'])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp
+        && data.createdBy is string
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /cms_pages/{pageId}
+    // -------------------------------------------------------------------------
+    match /cms_pages/{pageId} {
+      allow get: if isValidSlugId(pageId);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidSlugId(pageId)
+        && isValidCmsPage(incoming(), pageId)
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidSlugId(pageId)
+        && isValidCmsPage(incoming(), pageId)
+        && incoming().pageId == existing().pageId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'metaDescription',
+          'metaKeywords',
+          'isPublic',
+          'sections',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidSlugId(pageId)
+        && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /cms_settings/{settingId}
+    // -------------------------------------------------------------------------
+    match /cms_settings/{settingId} {
+      allow get: if isValidSlugId(settingId);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidSlugId(settingId)
+        && isValidCmsSettings(incoming(), settingId)
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidSlugId(settingId)
+        && isValidCmsSettings(incoming(), settingId)
+        && incoming().settingId == existing().settingId
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPublic',
+          'companyName',
+          'tagline',
+          'shortDescription',
+          'phoneDisplay',
+          'whatsappDisplay',
+          'whatsappDigits',
+          'emailDisplay',
+          'addressDisplay',
+          'linkedinUrl',
+          'instagramUrl',
+          'facebookUrl',
+          'copyrightText',
+          'topBarOfferText',
+          'navbarCtaLabel',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidSlugId(settingId)
+        && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{uid}
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isVerifiedUser()
+        && isValidId(uid)
+        && (request.auth.uid == uid || isAdmin());
+
+      allow list: if isBootstrappedAdmin()
+        && existing().role == 'admin';
+
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidAdminUser(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().createdBy == request.auth.uid
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && isValidAdminUser(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role'])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(uid)
+        && isAdmin();
+    }
+  }
+}
