@@ -117,7 +117,9 @@ export const EligibilitySection: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-3xl mx-auto text-center mb-12 sm:mb-14">
-          <p className="text-sm font-semibold text-[#1455D9] mb-2">Who Can Apply</p>
+                    <span className="inline-block px-4 py-1.5 rounded-full bg-[#E4B052]/20 border border-[#C69232]/35 text-[#0A2055] text-[11px] font-extrabold uppercase tracking-[0.12em] mb-4">
+                      Who Can Apply
+                    </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#0A2055] tracking-tight mb-4">
             Who Can Join Our Internship Programme?
           </h2>

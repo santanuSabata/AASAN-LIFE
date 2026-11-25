@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
+import OneonOneCounselling from '../assets/images/AasanBimaBannerOneOnOneCounselling.jpeg';
 import {
   AlertCircle,
   CheckCircle2,
@@ -21,8 +22,6 @@ import {
   ParallaxLayer,
   SpotlightCard,
 } from './motion/SiteEffects';
-
-const COUNSELLOR_IMAGE_PATH = '/assets/images/counsellor_mentor.png';
 
 const EXPERIENCE_OPTIONS = [
   'Working professional - Insurance & BFSI roles',
@@ -140,42 +139,42 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                   <span>Free Career Counselling</span>
                 </motion.div>
 
-                {/* Mentor Image / Fallback Visual */}
+                {/* Mentor Card with Image in Circle Shield Spot */}
                 <div className="relative z-10 flex flex-col items-center">
-                  {!imgError ? (
-                    <img
-                      src={COUNSELLOR_IMAGE_PATH}
-                      alt="Career counsellor guiding learners online via laptop"
-                      onError={() => setImgError(true)}
-                      className="w-full max-w-md h-auto object-contain rounded-2xl transition-transform duration-500 hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="w-full max-w-md rounded-2xl border border-white/15 bg-gradient-to-b from-[#0A2055]/80 to-[#0B0E14] p-6 shadow-2xl">
-                      <div className="flex flex-col items-center text-center pt-2 pb-6">
-                        <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1455D9] to-[#E4B052] p-0.5 mb-4 shadow-lg">
+                  <div className="w-full max-w-md rounded-2xl border border-white/15 bg-gradient-to-b from-[#0A2055]/80 to-[#0B0E14] p-6 shadow-2xl">
+                    <div className="flex flex-col items-center text-center pt-2 pb-6">
+                      <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1455D9] to-[#E4B052] p-0.5 mb-4 shadow-lg overflow-hidden">
+                        {!imgError ? (
+                          <img
+                            src={OneonOneCounselling}
+                            alt="One-on-one career counselling mentor"
+                            onError={() => setImgError(true)}
+                            className="w-full h-full rounded-full object-cover object-top bg-[#0A2055]"
+                          />
+                        ) : (
                           <div className="w-full h-full rounded-full bg-[#0A2055] flex items-center justify-center">
                             <ShieldCheck className="w-10 h-10 text-[#E4B052]" aria-hidden="true" />
                           </div>
-                        </div>
-                        <p className="text-base font-bold text-white">
-                          AASAN BIMA EDUCATION Mentors
-                        </p>
-                        <p className="text-xs text-white/70 mt-1 max-w-xs">
-                          1-on-1 guidance on insurance career paths, syllabus fit, and paid internship eligibility
-                        </p>
+                        )}
                       </div>
-
-                      {/* Laptop Base Mockup */}
-                      <div className="mx-auto w-full max-w-sm">
-                        <div className="h-32 rounded-t-xl border-2 border-white/20 bg-[#050608] flex items-center justify-center px-4 text-center">
-                          <span className="text-xs font-semibold text-[#E4B052] tracking-wide">
-                            Live 1-on-1 Counselling &amp; Internship Guidance
-                          </span>
-                        </div>
-                        <div className="h-3.5 rounded-b-xl bg-gradient-to-r from-white/15 via-white/30 to-white/15" />
-                      </div>
+                      <p className="text-base font-bold text-white">
+                        AASAN BIMA EDUCATION Mentors
+                      </p>
+                      <p className="text-xs text-white/70 mt-1 max-w-xs">
+                        1-on-1 guidance on insurance career paths, syllabus fit, and paid internship eligibility
+                      </p>
                     </div>
-                  )}
+
+                    {/* Laptop Base Mockup */}
+                    <div className="mx-auto w-full max-w-sm">
+                      <div className="h-32 rounded-t-xl border-2 border-white/20 bg-[#050608] flex items-center justify-center px-4 text-center">
+                        <span className="text-xs font-semibold text-[#E4B052] tracking-wide">
+                          Live 1-on-1 Counselling &amp; Internship Guidance
+                        </span>
+                      </div>
+                      <div className="h-3.5 rounded-b-xl bg-gradient-to-r from-white/15 via-white/30 to-white/15" />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Floating Badge 2: Help & Support */}

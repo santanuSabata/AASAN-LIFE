@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppRouter } from './context/RouterContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -15,14 +15,21 @@ import { AboutPage } from './pages/AboutPage';
 import { InternshipPage } from './pages/InternshipPage';
 import { WhatYouLearnPage } from './pages/WhatYouLearnPage';
 import { BenefitsPage } from './pages/BenefitsPage';
+import { BlogPage } from './pages/BlogPage';
+import { FaqPage } from './pages/FaqPage';
 import { ContactPage } from './pages/ContactPage';
 import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsPage } from './pages/TermsPage';
+import { DisclaimerPage } from './pages/DisclaimerPage';
 
 export default function App() {
   const { currentPath } = useAppRouter();
   const [isInternshipModalOpen, setIsInternshipModalOpen] = useState(true);
   const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [currentPath]);
 
   const renderPage = () => {
     switch (currentPath) {
@@ -34,12 +41,18 @@ export default function App() {
         return <WhatYouLearnPage />;
       case '/benefits':
         return <BenefitsPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+      case '/blog':
+        return <BlogPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+      case '/faq':
+        return <FaqPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
       case '/contact-us':
         return <ContactPage />;
       case '/privacy-policy':
         return <PrivacyPolicyPage />;
       case '/terms-and-conditions':
         return <TermsPage />;
+      case '/disclaimer':
+        return <DisclaimerPage />;
       case '/':
       default:
         return <HomePage onOpenModal={() => setIsInternshipModalOpen(true)} />;

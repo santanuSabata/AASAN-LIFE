@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import AasanBimaBanner from '../assets/images/AasanBimaHome.jpeg';
 import {
   ArrowRight,
   Building2,
@@ -24,8 +25,6 @@ import {
   ParallaxLayer,
   SpotlightCard,
 } from './motion/SiteEffects';
-
-const HERO_ILLUSTRATION_PATH = '/assets/images/hero_insurance_learning_1794917031234.jpg';
 
 // Deployed Google Apps Script Web App URL
 export const GOOGLE_SHEET_WEBAPP_URL =
@@ -109,8 +108,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-5 lg:py-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left 7 Columns: New Batch Badge, Headline, Pricing Card, Core Topics, Dual CTAs */}
-          <StaggerGroup staggerDelay={0.07} className="lg:col-span-7 space-y-6">
+          {/* Left 7 Columns (Shows SECOND on mobile, FIRST on desktop) */}
+          <StaggerGroup staggerDelay={0.07} className="order-2 lg:order-1 lg:col-span-7 space-y-6">
             {/* New Batch Pill Badge */}
             <StaggerItem>
               <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#1455D9]/10 border border-[#1455D9]/25 text-[#1455D9] text-xs sm:text-sm font-extrabold tracking-wider uppercase shadow-xs">
@@ -283,8 +282,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
             </StaggerItem>
           </StaggerGroup>
 
-          {/* Right 5 Columns: Stacked Visual Card + Quick Internship Enquiry */}
-          <div className="lg:col-span-5 relative w-full max-w-lg mx-auto lg:max-w-none">
+          {/* Right 5 Columns (Shows FIRST on mobile, SECOND on desktop) */}
+          <div className="order-1 lg:order-2 lg:col-span-5 relative w-full max-w-lg mx-auto lg:max-w-none">
             <Reveal direction="scale" delay={0.12}>
               <ParallaxLayer speed={0.05}>
                 <div
@@ -292,34 +291,32 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal }) => {
                   className="hidden sm:block absolute -inset-3 bg-gradient-to-tr from-[#1455D9]/15 to-[#E4B052]/15 rounded-3xl -z-10 rotate-1"
                 />
                 <div className="group/card bg-white rounded-2xl border border-[#0A2055]/12 shadow-[0_16px_44px_rgba(10,32,85,0.12)] overflow-hidden">
-                  {/* Top Visual Header */}
-                  <div className="relative h-48 sm:h-52 w-full bg-[#F5F8FC] overflow-hidden">
+                  {/* Top Banner Image Area */}
+                  <div className="relative h-64 sm:h-72 w-full bg-[#EAF0FA] overflow-hidden">
                     {!imageError ? (
                       <img
-                        src={HERO_ILLUSTRATION_PATH}
-                        alt="Young Indian professional learning insurance concepts online through a laptop alongside digital protection shield and policy training dashboards"
-                        referrerPolicy="no-referrer"
+                        src={AasanBimaBanner}
+                        alt="Aasan Bima Insurance Internship Program"
                         onError={() => setImageError(true)}
-                        className="w-full h-full object-cover object-center transition-transform duration-500 ease-out group-hover/card:scale-105"
+                        className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#0A2055] to-[#1455D9]">
                         <ShieldCheck className="w-14 h-14 text-[#E4B052]" aria-hidden="true" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A2055]/85 via-[#0A2055]/25 to-transparent" />
-                    <div className="absolute bottom-4 left-5 right-5 text-white">
-                      <p className="text-xs font-semibold text-[#E4B052]">
-                        AASAN BIMA EDUCATION · Online Training
-                      </p>
-                      <p className="text-lg font-bold leading-snug">
-                        Enquire About Paid Internship Programme
-                      </p>
-                    </div>
                   </div>
 
-                  {/* Embedded Quick Enquiry Form */}
+                  {/* Form Header + Embedded Quick Enquiry Form */}
                   <div className="p-5 sm:p-6">
+                    <div className="mb-4 pb-3 border-b border-[#0A2055]/10">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#1455D9]">
+                        AASAN BIMA EDUCATION · Online Training
+                      </p>
+                      <h2 className="text-lg font-extrabold text-[#0A2055] leading-snug">
+                        Enquire About Paid Internship Programme
+                      </h2>
+                    </div>
                     <EnquiryFormFields idPrefix="hero" compact />
                   </div>
                 </div>

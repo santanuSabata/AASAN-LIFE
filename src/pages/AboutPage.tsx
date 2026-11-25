@@ -6,7 +6,8 @@ import { PageMeta } from '../components/PageMeta';
 import { AboutSection } from '../components/AboutSection';
 import { KeyMetricsSection } from '../components/KeyMetricsSection';
 import { FinalCTA } from '../components/FinalCTA';
-import BannerImg from '../assets/images/AboutUs.jpeg';
+import BannerImg from '../assets/images/AasanAboutimage.jpeg';
+import { TeamMemberSection } from '../components/TeamMemberSection';
 
 function useInViewport(threshold = 0.05) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -16,7 +17,6 @@ function useInViewport(threshold = 0.05) {
     const el = ref.current;
     if (!el) return;
 
-    // Immediately show if already in or above the viewport on mount/route change
     const rect = el.getBoundingClientRect();
     if (rect.top < window.innerHeight * 0.95) {
       setIsVisible(true);
@@ -47,25 +47,38 @@ function useInViewport(threshold = 0.05) {
   return { ref, isVisible };
 }
 
+type SlideVariant = 'left' | 'right' | 'up' | 'scale';
+
 interface MotionBlockProps {
   children: React.ReactNode;
-  variant?: 'up' | 'scale';
+  variant?: SlideVariant;
   delayMs?: number;
   className?: string;
 }
 
 const MotionBlock: React.FC<MotionBlockProps> = ({
   children,
-  variant = 'up',
+  variant = 'left',
   delayMs = 0,
   className = '',
 }) => {
   const { ref, isVisible } = useInViewport(0.05);
 
-  const hiddenTransform =
-    variant === 'scale'
-      ? 'translate3d(0, 16px, 0) scale(0.97)'
-      : 'translate3d(0, 24px, 0)';
+  const getHiddenTransform = (v: SlideVariant) => {
+    switch (v) {
+      case 'left':
+        return 'translate3d(-56px, 0, 0)';
+      case 'right':
+        return 'translate3d(56px, 0, 0)';
+      case 'scale':
+        return 'translate3d(0, 18px, 0) scale(0.97)';
+      case 'up':
+      default:
+        return 'translate3d(0, 28px, 0)';
+    }
+  };
+
+  const hiddenTransform = getHiddenTransform(variant);
   const visibleTransform = 'translate3d(0, 0, 0) scale(1)';
 
   return (
@@ -75,7 +88,7 @@ const MotionBlock: React.FC<MotionBlockProps> = ({
         opacity: isVisible ? 1 : 0,
         transform: isVisible ? visibleTransform : hiddenTransform,
         transitionProperty: 'opacity, transform',
-        transitionDuration: '650ms',
+        transitionDuration: '700ms',
         transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
         transitionDelay: `${delayMs}ms`,
         willChange: 'transform, opacity',
@@ -87,14 +100,20 @@ const MotionBlock: React.FC<MotionBlockProps> = ({
   );
 };
 
-export const AboutPage: React.FC = () => {
+interface AboutPageProps {
+  onOpenModal?: () => void;
+}
+
+export const AboutPage: React.FC<AboutPageProps> = ({ onOpenModal }) => {
   return (
     <>
+    
       <PageMeta
         title="About Us | AASAN BIMA EDUCATION Insurance Training"
         description="Learn about AASAN BIMA EDUCATION, our mission to simplify online insurance education, and how we prepare aspiring learners for industry opportunities."
-        keywords="About AASAN BIMA EDUCATION, Insurance Learning Platform, Online Insurance Education, Insurance Career Foundation"
       />
+
+
       <PageHeader
         eyebrow="About Us"
         title="Making Insurance Learning Easier"
@@ -102,17 +121,18 @@ export const AboutPage: React.FC = () => {
         ctaLabel="Explore Internship Program"
         ctaTo="/internship-program"
         imageUrl={BannerImg}
-        imageAlt="Students attending online insurance training session"
+        imageAlt="Student learning insurance career skills on laptop"
+        imagePosition="left"
       />
 
-      <MotionBlock variant="up">
+      <MotionBlock variant="left">
         <AboutSection />
       </MotionBlock>
 
       {/* Purpose & Educational Approach */}
-      <section className="py-14 sm:py-16 bg-[#F5F8FC] border-y border-[#0A2055]/8">
+      <section className="py-14 sm:py-16 bg-[#F5F8FC] border-y border-[#0A2055]/8 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <MotionBlock variant="scale" delayMs={60}>
+          <MotionBlock variant="right" delayMs={60}>
             <div className="group bg-white border border-[#0A2055]/10 rounded-2xl p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-[0_6px_24px_rgba(10,32,85,0.04)] hover:-translate-y-1 hover:shadow-[0_14px_34px_rgba(10,32,85,0.08)] transition-all duration-300">
               <div className="lg:col-span-8 space-y-4">
                 <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1455D9]">
@@ -156,13 +176,19 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <MotionBlock variant="up" delayMs={60}>
+      <MotionBlock variant="left" delayMs={60}>
         <KeyMetricsSection />
       </MotionBlock>
 
-      <MotionBlock variant="up" delayMs={80}>
+      <MotionBlock variant="right" delayMs={60}>
+        <TeamMemberSection onCtaClick={onOpenModal} />
+      </MotionBlock>
+
+      <MotionBlock variant="left" delayMs={80}>
         <FinalCTA />
       </MotionBlock>
     </>
   );
 };
+
+export default AboutPage;

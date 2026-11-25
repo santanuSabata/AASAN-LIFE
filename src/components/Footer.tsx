@@ -186,6 +186,12 @@ export const Footer: React.FC = () => {
             >
               Terms &amp; Conditions
             </AppLink>
+            <AppLink
+              to="/disclaimer"
+              className="hover:text-white transition-colors underline-offset-4 hover:underline"
+            >
+              Disclaimer
+            </AppLink>
           </div>
         </div>
       </div>

@@ -17,8 +17,11 @@ import { HeroSection } from '../components/HeroSection';
 import { InstructorSection } from '../components/InstructorSection';
 import { KeyMetricsSection } from '../components/KeyMetricsSection';
 import { TestimonialsSection } from '../components/TestimonialsSection';
+import { PlacementAssistanceSection } from '../components/PlacementAssistanceSection';
+import { CareerCounsellorSection } from '../components/CareerCounsellorSection';
 import { FinalCTA } from '../components/FinalCTA';
 import { PageMeta } from '../components/PageMeta';
+import { TeamMemberSection } from '../components/TeamMemberSection';
 import {
   AnimatedCounter,
   EASE_PREMIUM,
@@ -27,8 +30,7 @@ import {
   StaggerGroup,
   StaggerItem,
 } from '../components/motion/MotionPrimitives';
-import { PlacementAssistanceSection } from '../components/PlacementAssistanceSection';
-import { CareerCounsellorSection } from '../components/CareerCounsellorSection';
+
 interface HomePageProps {
   onOpenModal: () => void;
 }
@@ -132,8 +134,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenModal }) => {
   return (
     <>
       <PageMeta
-        title="AASAN BIMA EDUCATION | Online Insurance Training & Internship"
-        description="Join AASAN BIMA EDUCATION's 100% Online Paid Insurance Internship Programme. Learn insurance fundamentals, corporate policies, risk, and operations today."
+        title="Online Insurance Training & Internship | AASAN BIMA"
+        description="Join AASAN BIMA EDUCATION's online insurance training and internship programme. Learn insurance basics, operations and risk management."
         keywords="Online Insurance Training, Paid Insurance Internship, Insurance Internship Programme, AASAN BIMA EDUCATION"
       />
       <HeroSection onOpenModal={onOpenModal} />
@@ -450,6 +452,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenModal }) => {
       <CareerCounsellorSection />
       <TestimonialsSection />
       <PlacementAssistanceSection />
+      <TeamMemberSection onCtaClick={onOpenModal} />      
       <FinalCTA />
     </>
   );

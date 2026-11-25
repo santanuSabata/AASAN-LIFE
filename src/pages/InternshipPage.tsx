@@ -6,6 +6,7 @@ import { EligibilitySection } from '../components/EligibilitySection';
 import { ProcessSection } from '../components/ProcessSection';
 import { FinalCTA } from '../components/FinalCTA';
 import internshipBannerImg from '../assets/images/internship_banner.jpeg';
+import { AvailableInternshipDomains } from '../components/AvailableInternshipDomains'; 
 
 interface InternshipPageProps {
   onOpenModal: () => void;
@@ -34,8 +35,14 @@ export const InternshipPage: React.FC<InternshipPageProps> = ({ onOpenModal }) =
           { value: '100%', label: 'Job Assistance' }
         ]}
       />
-
+         
       <InternshipSection />
+      <AvailableInternshipDomains
+        onSelectDomain={(domain) => {
+          console.log('Selected domain:', domain.title);
+          onOpenModal();
+        }}
+      />   
       <EligibilitySection />
       <ProcessSection />
       <FinalCTA />

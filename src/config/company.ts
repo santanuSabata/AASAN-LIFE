@@ -54,16 +54,16 @@ export const COMPANY_CONFIG: CompanyConfig = {
     whatsappDisplay: '+91 96643 15106',
     whatsappDigits: '+919664315106',
     emailDisplay: 'info@aasanbimaedu.com',
-    addressDisplay: '509, Krish Square, Bhiwadi, Rahastan, 301019, India',
+    addressDisplay: '509, Krish Square, Bhiwadi, Rajastan, 301019, India',
   },
   integrations: {
     enquiryApiEndpoint: '',
     newsletterApiEndpoint: '',
   },
   social: {
-    linkedinUrl: '',
+    linkedinUrl: 'https://www.linkedin.com/company/aasanbimaedu/',
     instagramUrl: 'https://www.instagram.com/aasanbimaedu?lqvp=d3l4bzByNG9rbDRp',
-    facebookUrl: '',
+    facebookUrl: 'https://www.facebook.com/AasanBimaEdu',
   },
 };
 
@@ -75,7 +75,8 @@ export interface NavItem {
     | '/internship-program'
     | '/what-you-learn'
     | '/benefits'
-    | '/contact-us';
+    | '/contact-us'
+    | '/blog';
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -85,6 +86,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'What You Learn', href: '/what-you-learn' },
   { label: 'Benefits', href: '/benefits' },
   { label: 'Contact Us', href: '/contact-us' },
+  { label: 'Blog', href: '/blog' },
 ];
 
 export interface ParticipantStory {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUp, Bot, X } from 'lucide-react';
+import { ArrowUp, Bot, Phone, X } from 'lucide-react';
 import { COMPANY_CONFIG } from '../config/company';
 import { AppLink } from '../context/RouterContext';
 
@@ -34,6 +34,12 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
     });
   };
 
+  const phoneDigits = COMPANY_CONFIG.contact.phoneDisplay.replace(/[^+\d]/g, '');
+  const hasPhoneNumber =
+    Boolean(COMPANY_CONFIG.contact.phoneDisplay) &&
+    !COMPANY_CONFIG.contact.phoneDisplay.includes('[ADD');
+  const telUrl = hasPhoneNumber ? `tel:${phoneDigits}` : null;
+
   const whatsappDigits = COMPANY_CONFIG.contact.whatsappDigits.replace(/\D/g, '');
   const whatsappUrl = whatsappDigits
     ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(DEFAULT_WHATSAPP_MESSAGE)}`
@@ -44,13 +50,13 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
       aria-label="Quick actions"
       className="fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end gap-3"
     >
-      {/* Go to Top Button (visible after scrolling) */}
+      {/* 1. Go to Top Button (Top — Above Call Button) */}
       <button
         type="button"
         onClick={handleScrollToTop}
         aria-label="Go to top"
         title="Go to top"
-        className={`w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border border-white/20 shadow-[0_6px_18px_rgba(10,32,85,0.24)] inline-flex items-center justify-center transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9] ${
+        className={`w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border border-white/20 shadow-[0_6px_18px_rgba(10,32,85,0.24)] inline-flex items-center justify-center transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9] ${
           showTopButton
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 translate-y-3 pointer-events-none'
@@ -59,7 +65,28 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
         <ArrowUp className="w-5 h-5" aria-hidden="true" />
       </button>
 
-      {/* WhatsApp Quick Action Button */}
+      {/* 2. Floating Call Button (Middle — Below Up Arrow, Above WhatsApp) */}
+      {telUrl ? (
+        <a
+          href={telUrl}
+          aria-label={`Call ${COMPANY_CONFIG.contact.phoneDisplay}`}
+          title={`Call ${COMPANY_CONFIG.contact.phoneDisplay}`}
+          className="w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(10,32,85,0.26)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
+        >
+          <Phone className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
+        </a>
+      ) : (
+        <AppLink
+          to="/contact-us"
+          aria-label="Call or enquire via Contact page"
+          title="Enquire via Contact Us (set phoneDisplay in src/config/company.ts)"
+          className="w-12 h-12 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_8px_22px_rgba(10,32,85,0.26)] inline-flex items-center justify-center transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
+        >
+          <Phone className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
+        </AppLink>
+      )}
+
+      {/* 3. WhatsApp Quick Action Button (Below Call Button) */}
       {whatsappUrl ? (
         <a
           href={whatsappUrl}
@@ -82,14 +109,14 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
         </AppLink>
       )}
 
-      {/* Gemini Advisor Chatbot Launcher */}
+      {/* 4. Gemini Advisor Chatbot Launcher (Bottom) */}
       <button
         type="button"
         onClick={onToggleChat}
         aria-expanded={isChatOpen}
         aria-label={isChatOpen ? 'Close AASAN BIMA EDUCATION Advisor' : 'Open AASAN BIMA EDUCATION Advisor'}
         title={isChatOpen ? 'Close AASAN BIMA EDUCATION Advisor' : 'Ask AASAN BIMA EDUCATION Advisor (Gemini)'}
-        className="h-12 px-4 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_10px_26px_rgba(10,32,85,0.28)] inline-flex items-center gap-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
+        className="h-12 px-4 rounded-full bg-[#0A2055] hover:bg-[#1455D9] text-white border-2 border-[#E4B052] shadow-[0_10px_26px_rgba(10,32,85,0.28)] inline-flex items-center gap-2 text-sm font-semibold transition-colors duration-150 whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
       >
         {isChatOpen ? (
           <>

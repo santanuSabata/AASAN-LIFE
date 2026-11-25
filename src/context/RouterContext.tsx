@@ -6,9 +6,12 @@ export type AppRoutePath =
   | '/internship-program'
   | '/what-you-learn'
   | '/benefits'
+  | '/blog'
+  | '/faq'
   | '/contact-us'
   | '/privacy-policy'
-  | '/terms-and-conditions';
+  | '/terms-and-conditions'
+  | '/disclaimer';
 
 export interface RouteMeta {
   path: AppRoutePath;
@@ -57,6 +60,21 @@ export const ROUTES: Record<AppRoutePath, RouteMeta> = {
     label: 'Terms & Conditions',
     title: 'Terms & Conditions | AASAN BIMA EDUCATION',
   },
+  '/disclaimer': {
+    path: '/disclaimer',
+    label: 'Disclaimer',
+    title: 'Disclaimer | AASAN BIMA EDUCATION',
+  },
+  '/blog': {
+    path: '/blog',
+    label: 'Blog',
+    title: 'Blog | AASAN BIMA EDUCATION',
+  } ,
+  '/faq': {
+    path: '/faq',
+    label: 'FAQ',
+    title: 'FAQ | AASAN BIMA EDUCATION',
+  }
 };
 
 function normalizePath(rawPath: string): AppRoutePath {
