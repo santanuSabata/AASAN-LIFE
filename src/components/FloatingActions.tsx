@@ -32,7 +32,7 @@ export const FloatingActions: React.FC<FloatingActionsProps> = ({
     });
   };
 
-  const brandName = settings.brandName || 'AASAN BIMA EDUCATION';
+  const brandName = settings.companyName || 'AASAN BIMA EDUCATION';
   const defaultWhatsappMessage = `Hello ${brandName} Team, I would like to know more about the Online Paid Internship Programme.`;
 
   const phoneDisplay = settings.phoneDisplay || '';

@@ -37,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenModal }) => {
     settings.phoneDisplay &&
     !settings.phoneDisplay.includes('[ADD');
 
-  const hasFaqInNav = NAV_ITEMS.some((item) => item.href === '/faq');
+  const hasFaqInNav = NAV_ITEMS.some((item) => (item.href as string) === '/faq');
 
   return (
     <header className="sticky top-0 z-40 w-full">

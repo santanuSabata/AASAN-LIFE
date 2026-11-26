@@ -44,6 +44,7 @@ import { LearningSection } from './LearningSection';
 import { BenefitsSection } from './BenefitsSection';
 import { FAQSection } from './FAQSection';
 import { EnquiryForm } from './EnquiryForm';
+import { NeedHelpSection } from './NeedHelpSection';
 import {
   AnimatedCounter,
   EASE_PREMIUM,
@@ -1065,6 +1066,8 @@ export const DynamicPageRenderer: React.FC<DynamicPageRendererProps> = ({
         return <ContactCardsBlock key={section.id} data={d} />;
       case 'enquiry-form':
         return <EnquiryForm key={section.id} data={d} />;
+      case 'need-help':
+        return <NeedHelpSection key={section.id} data={d} />;
       case 'legal-content':
         return <LegalContentBlock key={section.id} data={d} />;
       case 'custom-block':

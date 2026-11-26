@@ -39,6 +39,7 @@ export type CmsSectionType =
   | 'faq'
   | 'contact-cards'
   | 'enquiry-form'
+  | 'need-help'
   | 'legal-content'
   | 'custom-block';
 

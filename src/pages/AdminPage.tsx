@@ -31,6 +31,7 @@ import { useCms } from '../context/CmsContext';
 import { AppLink } from '../context/RouterContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { SectionEditorForm } from '../components/admin/SectionEditorForm';
+import { DEFAULT_NEED_HELP_DATA } from '../data/defaultCmsContent';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
 import {
   CMS_CONSTRAINTS,
@@ -80,6 +81,7 @@ export const AdminPage: React.FC = () => {
   const [seoExpanded, setSeoExpanded] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [isSavingPage, setIsSavingPage] = useState(false);
+  const [addSectionMenuOpen, setAddSectionMenuOpen] = useState(false);
 
   // Global settings draft state
   const [draftSettings, setDraftSettings] = useState<CmsSettingsDoc>(() => ({ ...settings }));
@@ -215,7 +217,28 @@ export const AdminPage: React.FC = () => {
     };
     updateSections((list) => [...list, newSection]);
     setSelectedSectionId(newId);
+    setAddSectionMenuOpen(false);
     toast.success('Custom section added. Remember to Save & Publish.');
+  };
+
+  const handleAddNeedHelpSection = () => {
+    if (draftPage.sections.length >= CMS_CONSTRAINTS.maxSections) {
+      toast.error(`Maximum of ${CMS_CONSTRAINTS.maxSections} sections reached on this page.`);
+      return;
+    }
+    const newId = `need-help-${Date.now().toString(36)}`;
+    const newSection: CmsSection = {
+      id: newId,
+      type: 'need-help',
+      label: 'Need Help? (3-Step Callback Form)',
+      visible: true,
+      order: draftPage.sections.length,
+      data: structuredClone(DEFAULT_NEED_HELP_DATA),
+    };
+    updateSections((list) => [...list, newSection]);
+    setSelectedSectionId(newId);
+    setAddSectionMenuOpen(false);
+    toast.success('Need Help section added. Remember to Save & Publish.');
   };
 
   const handleDeleteCustomSection = (sectionId: string) => {
@@ -349,7 +372,7 @@ export const AdminPage: React.FC = () => {
       <div className="min-h-screen bg-[#F5F8FC] flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-8 shadow-sm space-y-6">
           <div className="space-y-4">
-            <BrandLogo variant="light" size="md" />
+            <BrandLogo variant="dark" />
             <div className="pt-2 border-t border-slate-100">
               <h1 className="text-xl font-bold text-[#0A2055] tracking-tight">
                 Website Content Admin Panel
@@ -830,14 +853,43 @@ export const AdminPage: React.FC = () => {
                         {visibleCount} visible · {hiddenCount} hidden
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleAddCustomSection}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0A2055] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Add Section</span>
-                    </button>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setAddSectionMenuOpen((prev) => !prev)}
+                        aria-expanded={addSectionMenuOpen}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0A2055] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Add Section</span>
+                        <ChevronDown className="w-3 h-3 text-slate-400" aria-hidden="true" />
+                      </button>
+
+                      {addSectionMenuOpen && (
+                        <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-30">
+                          <button
+                            type="button"
+                            onClick={handleAddNeedHelpSection}
+                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#0A2055] hover:bg-[#F0F5FF] hover:text-[#1455D9] transition-colors cursor-pointer"
+                          >
+                            Need Help? (3-Step Form)
+                            <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
+                              Blush banner with OTP &amp; stepper
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleAddCustomSection}
+                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#0A2055] hover:bg-[#F0F5FF] hover:text-[#1455D9] transition-colors cursor-pointer"
+                          >
+                            Custom Content Block
+                            <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
+                              Heading, paragraphs &amp; CTA
+                            </span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="divide-y divide-slate-100">
@@ -925,11 +977,12 @@ export const AdminPage: React.FC = () => {
                               )}
                             </button>
 
-                            {section.type === 'custom-block' && (
+                            {(section.type === 'custom-block' ||
+                              section.id.startsWith('need-help-')) && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteCustomSection(section.id)}
-                                title="Delete custom section"
+                                title="Delete added section"
                                 aria-label={`Delete ${section.label}`}
                                 className="p-1.5 rounded-md border border-slate-200 bg-white text-slate-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50 cursor-pointer"
                               >

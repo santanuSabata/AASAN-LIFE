@@ -170,7 +170,27 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pages = useMemo<Record<CmsPageId, CmsPageDoc>>(() => {
     const merged = {} as Record<CmsPageId, CmsPageDoc>;
     (Object.keys(DEFAULT_CMS_PAGES) as CmsPageId[]).forEach((pageId) => {
-      merged[pageId] = savedPages[pageId] ?? DEFAULT_CMS_PAGES[pageId];
+      const saved = savedPages[pageId];
+      if (!saved) {
+        merged[pageId] = DEFAULT_CMS_PAGES[pageId];
+        return;
+      }
+
+      if (pageId === 'home' && !saved.sections.some((s) => s.type === 'need-help')) {
+        const defaultNeedHelp = DEFAULT_CMS_PAGES.home.sections.find((s) => s.type === 'need-help');
+        if (defaultNeedHelp) {
+          const updatedSections = [...saved.sections];
+          const insertIdx = Math.min(2, updatedSections.length);
+          updatedSections.splice(insertIdx, 0, structuredClone(defaultNeedHelp));
+          merged[pageId] = {
+            ...saved,
+            sections: updatedSections.map((sec, idx) => ({ ...sec, order: idx })),
+          };
+          return;
+        }
+      }
+
+      merged[pageId] = saved;
     });
     return merged;
   }, [savedPages]);

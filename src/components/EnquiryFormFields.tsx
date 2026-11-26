@@ -141,13 +141,12 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
 
       // 1. Transmit directly to Google Sheets via your Apps Script Web App
       await submitEnquiryToGoogleSheet({
+        ...normalizedPayload,
         name: normalizedPayload.fullName,
         phone: normalizedPayload.mobileNumber,
-        email: normalizedPayload.email,
         course: `${normalizedPayload.qualification} (${normalizedPayload.currentStatus})`,
         message: `City: ${normalizedPayload.city} | Preferred Contact: ${normalizedPayload.preferredContact}`,
         source: idPrefix,
-        ...normalizedPayload,
       } as any);
 
       // 2. Build formatted summary & WhatsApp link using your existing service

@@ -667,6 +667,85 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'steps', label: 'Follow-Up Steps', kind: 'string-list' },
   ],
 
+  'need-help': [
+    { key: 'title', label: 'Section Heading', kind: 'text', placeholder: 'Need Help?' },
+    {
+      key: 'subtitle',
+      label: 'Subheading',
+      kind: 'textarea',
+      rows: 2,
+      placeholder: "Connect with us & know what's best for you.",
+    },
+    {
+      key: 'imageUrl',
+      label: 'Left Portrait Image URL (leave default or paste custom URL)',
+      kind: 'text',
+    },
+    {
+      key: 'defaultCountryCode',
+      label: 'Default Country Code',
+      kind: 'select',
+      options: [
+        { label: 'India (IN +91)', value: 'IN' },
+        { label: 'UAE (AE +971)', value: 'AE' },
+        { label: 'United Kingdom (UK +44)', value: 'UK' },
+        { label: 'United States (US +1)', value: 'US' },
+        { label: 'Singapore (SG +65)', value: 'SG' },
+      ],
+    },
+    { key: 'step1Label', label: 'Step 1 Label', kind: 'text', placeholder: 'Details' },
+    { key: 'step2Label', label: 'Step 2 Label', kind: 'text', placeholder: 'Preferences' },
+    { key: 'step3Label', label: 'Step 3 Label', kind: 'text', placeholder: 'About You' },
+    {
+      key: 'mobilePlaceholder',
+      label: 'Mobile Input Placeholder',
+      kind: 'text',
+      placeholder: 'Enter your mobile number',
+    },
+    { key: 'namePlaceholder', label: 'Name Input Placeholder', kind: 'text', placeholder: 'Name *' },
+    { key: 'otpPlaceholder', label: 'OTP Input Placeholder', kind: 'text', placeholder: 'OTP' },
+    { key: 'getOtpLabel', label: 'GET OTP Button Label', kind: 'text', placeholder: 'GET OTP' },
+    {
+      key: 'step1ButtonLabel',
+      label: 'Step 1 Submit Button Label',
+      kind: 'text',
+      placeholder: 'Submit',
+    },
+    {
+      key: 'step2Heading',
+      label: 'Step 2 (Preferences) Heading',
+      kind: 'text',
+    },
+    {
+      key: 'preferenceOptions',
+      label: 'Step 2 Area of Interest Options',
+      kind: 'string-list',
+    },
+    {
+      key: 'callbackSlots',
+      label: 'Step 2 Preferred Callback Time Slots',
+      kind: 'string-list',
+    },
+    {
+      key: 'step3Heading',
+      label: 'Step 3 (About You) Heading',
+      kind: 'text',
+    },
+    {
+      key: 'backgroundOptions',
+      label: 'Step 3 Learner Profile Options',
+      kind: 'string-list',
+    },
+    {
+      key: 'finalButtonLabel',
+      label: 'Final Submit Button Label',
+      kind: 'text',
+      placeholder: 'Submit Request',
+    },
+    { key: 'successTitle', label: 'Confirmation Heading', kind: 'text' },
+    { key: 'successMessage', label: 'Confirmation Message', kind: 'textarea', rows: 2 },
+  ],
+
   'legal-content': [
     { key: 'effectiveYear', label: 'Effective Year', kind: 'text' },
     { key: 'footerLinkLabel', label: 'Related Legal Link Label', kind: 'text' },

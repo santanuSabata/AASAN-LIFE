@@ -7,6 +7,46 @@ import internshipBannerImg from '../assets/images/internship_banner.jpeg';
 import whatYouLearnBannerImg from '../assets/images/WhatYouLearnPage.jpeg';
 import homeBannerImg from '../assets/images/AasanBimaHome.jpeg';
 import counsellingImg from '../assets/images/AasanBimaBannerOneOnOneCounselling.jpeg';
+import needHelpPortraitImg from '../assets/images/need_help_student_portrait_1795687058432.jpg';
+
+export const DEFAULT_NEED_HELP_DATA = {
+  title: 'Need Help?',
+  subtitle: "Connect with us & know what's best for you.",
+  imageUrl: needHelpPortraitImg,
+  defaultCountryCode: 'IN',
+  step1Label: 'Details',
+  step2Label: 'Preferences',
+  step3Label: 'About You',
+  mobilePlaceholder: 'Enter your mobile number',
+  namePlaceholder: 'Name *',
+  otpPlaceholder: 'OTP',
+  getOtpLabel: 'GET OTP',
+  step1ButtonLabel: 'Submit',
+  step2Heading: 'Choose your learning & callback preferences',
+  step3Heading: 'Tell us a little about your background',
+  finalButtonLabel: 'Submit Request',
+  successTitle: 'We have received your request!',
+  successMessage:
+    'Our counsellor will reach out during your preferred slot to guide you on the right programme.',
+  preferenceOptions: [
+    'Online Paid Internship Programme',
+    'Corporate & Commercial Insurance',
+    'Life, Health & General Insurance',
+    'Claims & Risk Operations',
+    '1-on-1 Career Counselling',
+  ],
+  callbackSlots: [
+    'Morning (10 AM – 1 PM)',
+    'Afternoon (1 PM – 5 PM)',
+    'Evening (5 PM – 8 PM)',
+  ],
+  backgroundOptions: [
+    'College Student',
+    'Fresh Graduate',
+    'Working Professional (Non-Insurance)',
+    'BFSI / Insurance Professional',
+  ],
+};
 
 export const DEFAULT_CMS_SETTINGS: CmsSettingsDoc = {
   settingId: 'site-config',
@@ -418,11 +458,19 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         },
       },
       {
+        id: 'need-help',
+        type: 'need-help',
+        label: 'Need Help? (3-Step Callback Form)',
+        visible: true,
+        order: 2,
+        data: structuredClone(DEFAULT_NEED_HELP_DATA),
+      },
+      {
         id: 'page-directory',
         type: 'page-directory',
         label: 'Explore Dedicated Pages Directory',
         visible: true,
-        order: 2,
+        order: 3,
         data: {
           eyebrow: 'Explore AASAN BIMA EDUCATION',
           title: 'Everything You Need to Know Before Enrolling',
@@ -472,7 +520,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'instructors',
         label: 'Lead Educators & Mentors',
         visible: true,
-        order: 3,
+        order: 4,
         data: structuredClone(DEFAULT_INSTRUCTORS_DATA),
       },
       {
@@ -480,7 +528,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'credentials',
         label: 'Accreditations & Credentials Showcase',
         visible: true,
-        order: 4,
+        order: 5,
         data: {
           eyebrow: 'Accreditations & Credentials',
           title: 'Earn Globally Recognized Professional Credentials',
@@ -525,7 +573,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'key-metrics',
         label: 'Programme Milestones & Key Metrics',
         visible: true,
-        order: 5,
+        order: 6,
         data: structuredClone(DEFAULT_KEY_METRICS_DATA),
       },
       {
@@ -533,7 +581,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'career-counsellor',
         label: 'Free 1-on-1 Career Counselling',
         visible: true,
-        order: 6,
+        order: 7,
         data: {
           badgeTop: 'Free Career Counselling',
           badgeBottom: 'Help & Support',
@@ -557,7 +605,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'testimonials',
         label: 'Student Success Stories & Videos',
         visible: true,
-        order: 7,
+        order: 8,
         data: structuredClone(DEFAULT_TESTIMONIALS_DATA),
       },
       {
@@ -565,7 +613,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'placement-assistance',
         label: 'Placement Assistance & Broking Ecosystem',
         visible: true,
-        order: 8,
+        order: 9,
         data: {
           eyebrow: 'Placement & Career Ecosystem',
           titleLine1: 'World class placement assistance',
@@ -592,7 +640,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'team-members',
         label: 'Team Members & Leadership',
         visible: true,
-        order: 9,
+        order: 10,
         data: structuredClone(DEFAULT_TEAM_MEMBERS_DATA),
       },
       {
@@ -600,7 +648,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         type: 'final-cta',
         label: 'Final Call-to-Action Banner',
         visible: true,
-        order: 10,
+        order: 11,
         data: structuredClone(DEFAULT_FINAL_CTA_DATA),
       },
     ],

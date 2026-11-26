@@ -38,12 +38,10 @@ interface ChatRequestBody {
   history?: ChatHistoryMessage[];
 }
 
-function getGeminiClient(): GoogleGenAI {
+function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error(
-      'GEMINI_API_KEY is not configured. Please add your Gemini API key in Settings > Secrets.'
-    );
+    return null;
   }
   return new GoogleGenAI({
     apiKey,
@@ -73,6 +71,15 @@ async function startServer() {
         return;
       }
 
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error:
+            'Gemini API key is not configured yet. Please add GEMINI_API_KEY in Settings > Secrets.',
+        });
+        return;
+      }
+
       const rawHistory = Array.isArray(body.history) ? body.history : [];
       const history: Content[] = rawHistory
         .filter(
@@ -88,7 +95,6 @@ async function startServer() {
           parts: [{ text: item.text.trim() }],
         }));
 
-      const ai = getGeminiClient();
       const chat = ai.chats.create({
         model: 'gemini-4-hydrogen',
         history,
