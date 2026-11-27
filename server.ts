@@ -17,6 +17,7 @@ const FIREBASE_CERTS_URL =
 const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_PDF_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_JSON_UPLOAD_BODY_BYTES = 16 * 1024 * 1024; // 16 MB (~10 MB binary as base64 + JSON wrapper)
 const MAX_UPLOAD_BODY_BYTES = Math.max(
   MAX_IMAGE_UPLOAD_BYTES,
   MAX_VIDEO_UPLOAD_BYTES,
@@ -328,31 +329,80 @@ async function startServer() {
     })
   );
 
-  // Authenticated Admin Media Upload route (verify admin & kind before buffering up to 100 MB)
+  function extractAdminTokenFromHeaders(req: Request): string {
+    const customHeader = req.headers['x-firebase-auth'];
+    if (typeof customHeader === 'string' && customHeader.trim()) {
+      return customHeader.trim();
+    }
+    const authHeader = req.headers.authorization || '';
+    const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+    return bearerMatch?.[1]?.trim() || '';
+  }
+
+  const uploadJsonParser = express.json({ limit: MAX_JSON_UPLOAD_BODY_BYTES });
+  const uploadRawParser = express.raw({ type: '*/*', limit: MAX_UPLOAD_BODY_BYTES });
+
+  // Authenticated Admin Media Upload route (supports JSON base64 for images/small files
+  // and raw binary up to 100 MB for large videos/PDFs; uses X-Firebase-Auth to avoid
+  // reverse-proxy Authorization header collisions)
   app.post(
     '/api/admin/upload',
     async (req: Request, res: Response, next: express.NextFunction) => {
       try {
-        const authHeader = req.headers.authorization || '';
-        const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
-        const idToken = bearerMatch?.[1]?.trim();
+        res.setHeader('Cache-Control', 'no-store');
+        const contentType = String(req.headers['content-type'] || '').toLowerCase();
+        const isJsonRequest = contentType.includes('application/json');
+        const headerToken = extractAdminTokenFromHeaders(req);
 
-        if (!idToken) {
+        if (isJsonRequest) {
+          const declaredLength = Number(req.headers['content-length']);
+          if (Number.isFinite(declaredLength) && declaredLength > MAX_JSON_UPLOAD_BODY_BYTES) {
+            res.status(413).json({ error: 'Uploaded file exceeds the 10 MB image size limit.' });
+            return;
+          }
+
+          // If X-Firebase-Auth is present, verify admin before buffering JSON body;
+          // otherwise verify body.idToken right after parsing.
+          if (headerToken) {
+            const verifiedUser = await verifyFirebaseIdToken(headerToken);
+            if (!verifiedUser) {
+              res
+                .status(401)
+                .json({ error: 'Your admin session has expired. Please sign in again.' });
+              return;
+            }
+            const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, headerToken);
+            if (!isAdmin) {
+              res
+                .status(403)
+                .json({ error: 'Only authorized administrators can upload media files.' });
+              return;
+            }
+            res.locals.verifiedAdmin = true;
+          }
+
+          next();
+          return;
+        }
+
+        // Raw binary upload path: authenticate and check size BEFORE buffering up to 100 MB
+        if (!headerToken) {
           res.status(401).json({ error: 'Authentication required to upload files.' });
           return;
         }
 
-        const verifiedUser = await verifyFirebaseIdToken(idToken);
+        const verifiedUser = await verifyFirebaseIdToken(headerToken);
         if (!verifiedUser) {
           res.status(401).json({ error: 'Your admin session has expired. Please sign in again.' });
           return;
         }
 
-        const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, idToken);
+        const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, headerToken);
         if (!isAdmin) {
           res.status(403).json({ error: 'Only authorized administrators can upload media files.' });
           return;
         }
+        res.locals.verifiedAdmin = true;
 
         const kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase();
         if (kindHeader !== 'image' && kindHeader !== 'video' && kindHeader !== 'pdf') {
@@ -385,15 +435,75 @@ async function startServer() {
         res.status(500).json({ error: 'Unable to verify administrator session right now.' });
       }
     },
-    express.raw({ type: '*/*', limit: MAX_UPLOAD_BODY_BYTES }),
+    (req: Request, res: Response, next: express.NextFunction) => {
+      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      if (contentType.includes('application/json')) {
+        uploadJsonParser(req, res, next);
+      } else {
+        uploadRawParser(req, res, next);
+      }
+    },
     async (req: Request, res: Response) => {
       try {
-        const kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase() as
-          | 'image'
-          | 'video'
-          | 'pdf';
+        const contentType = String(req.headers['content-type'] || '').toLowerCase();
+        const isJsonRequest = contentType.includes('application/json');
 
-        const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        let kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase();
+        let buffer: Buffer;
+
+        if (isJsonRequest) {
+          const body = (req.body || {}) as {
+            idToken?: unknown;
+            kind?: unknown;
+            dataBase64?: unknown;
+          };
+
+          if (!res.locals.verifiedAdmin) {
+            const bodyToken = typeof body.idToken === 'string' ? body.idToken.trim() : '';
+            if (!bodyToken) {
+              res.status(401).json({ error: 'Authentication required to upload files.' });
+              return;
+            }
+            const verifiedUser = await verifyFirebaseIdToken(bodyToken);
+            if (!verifiedUser) {
+              res
+                .status(401)
+                .json({ error: 'Your admin session has expired. Please sign in again.' });
+              return;
+            }
+            const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, bodyToken);
+            if (!isAdmin) {
+              res
+                .status(403)
+                .json({ error: 'Only authorized administrators can upload media files.' });
+              return;
+            }
+            res.locals.verifiedAdmin = true;
+          }
+
+          if (typeof body.kind === 'string' && body.kind.trim()) {
+            kindHeader = body.kind.trim().toLowerCase();
+          }
+
+          if (typeof body.dataBase64 !== 'string' || !body.dataBase64.trim()) {
+            res.status(400).json({ error: 'Uploaded file payload is missing.' });
+            return;
+          }
+
+          buffer = Buffer.from(body.dataBase64.trim(), 'base64');
+        } else {
+          if (!res.locals.verifiedAdmin) {
+            res.status(401).json({ error: 'Authentication required to upload files.' });
+            return;
+          }
+          buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        }
+
+        if (kindHeader !== 'image' && kindHeader !== 'video' && kindHeader !== 'pdf') {
+          res.status(400).json({ error: 'Invalid upload kind. Expected image, video, or pdf.' });
+          return;
+        }
+
         if (buffer.length === 0) {
           res.status(400).json({ error: 'Uploaded file is empty.' });
           return;
