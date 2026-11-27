@@ -17,6 +17,7 @@ import {
   type PreferredContactMethod,
 } from '../services/enquiryService';
 import needHelpPortraitImg from '../assets/images/need_help_student_portrait_1795687058432.jpg';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 interface CountryOption {
   code: string;
@@ -93,7 +94,9 @@ export const NeedHelpSection: React.FC<NeedHelpSectionProps> = ({ data }) => {
 
   const title = data?.title || 'Need Help?';
   const subtitle = data?.subtitle || "Connect with us & know what's best for you.";
-  const portraitSrc = data?.imageUrl?.trim() ? data.imageUrl : needHelpPortraitImg;
+  const portraitSrc = isSafeMediaUrl(data?.imageUrl)
+    ? data!.imageUrl!.trim()
+    : needHelpPortraitImg;
   const step1Label = data?.step1Label || 'Details';
   const step2Label = data?.step2Label || 'Preferences';
   const step3Label = data?.step3Label || 'About You';

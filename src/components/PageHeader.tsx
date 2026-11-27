@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppLink, AppRoutePath } from '../context/RouterContext';
 import { Breadcrumb } from './Breadcrumb';
 import { EnquiryFormFields } from './EnquiryFormFields';
 import { ArrowRight } from 'lucide-react';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 interface StatItem {
   label: string;
@@ -41,9 +42,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   stats,
   showQuickForm = true,
 }) => {
+  const [imgError, setImgError] = useState(false);
+  const safeImageUrl = isSafeMediaUrl(imageUrl) ? imageUrl!.trim() : '';
+
+  useEffect(() => {
+    setImgError(false);
+  }, [safeImageUrl]);
+
   const isLight = variant === 'light';
   const isImageLeft = imagePosition === 'left';
-  const hasImage = Boolean(imageUrl);
+  const hasImage = Boolean(safeImageUrl) && !imgError;
   const hasForm = Boolean(showQuickForm);
 
   const imageColClass = hasForm ? 'lg:col-span-4' : 'lg:col-span-5';
@@ -124,8 +132,10 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
                 }`}
               >
                 <img
-                  src={imageUrl}
+                  key={safeImageUrl}
+                  src={safeImageUrl}
                   alt={imageAlt}
+                  onError={() => setImgError(true)}
                   className="w-full h-56 sm:h-64 lg:h-72 object-cover object-center block"
                 />
               </div>

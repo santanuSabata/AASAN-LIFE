@@ -76,7 +76,12 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'accreditationRight', label: 'Right Accreditation Text', kind: 'text' },
     { key: 'formEyebrow', label: 'Enquiry Card Eyebrow', kind: 'text' },
     { key: 'formTitle', label: 'Enquiry Card Heading', kind: 'text' },
-    { key: 'bannerImageUrl', label: 'Banner Image URL', kind: 'text' },
+    {
+      key: 'bannerImageUrl',
+      label: 'Banner Image',
+      kind: 'image-upload',
+      placeholder: '/uploads/cms/... or image URL',
+    },
   ],
 
   'quick-facts': [
@@ -235,7 +240,12 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'mentorTitle', label: 'Mentor Card Title', kind: 'text' },
     { key: 'mentorSubtitle', label: 'Mentor Card Subtitle', kind: 'textarea', rows: 2 },
     { key: 'screenCaption', label: 'Preview Screen Caption', kind: 'text' },
-    { key: 'mentorImageUrl', label: 'Mentor Image URL', kind: 'text' },
+    {
+      key: 'mentorImageUrl',
+      label: 'Mentor Image',
+      kind: 'image-upload',
+      placeholder: '/uploads/cms/... or image URL',
+    },
     { key: 'formHeading', label: 'Counselling Form Heading', kind: 'text' },
     { key: 'submitLabel', label: 'Submit Button Label', kind: 'text' },
     { key: 'experienceOptions', label: 'Experience Profile Options', kind: 'string-list' },
@@ -390,7 +400,12 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'breadcrumbLabel', label: 'Custom Breadcrumb Label (optional)', kind: 'text' },
     { key: 'ctaLabel', label: 'CTA Button Label (leave blank to hide)', kind: 'text' },
     { key: 'ctaTo', label: 'CTA Destination', kind: 'route' },
-    { key: 'imageUrl', label: 'Banner Image URL (optional)', kind: 'text' },
+    {
+      key: 'imageUrl',
+      label: 'Banner Image (Optional)',
+      kind: 'image-upload',
+      placeholder: '/uploads/cms/... or image URL',
+    },
     { key: 'imageAlt', label: 'Banner Image Alt Text', kind: 'text' },
     {
       key: 'imagePosition',
@@ -708,8 +723,9 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     },
     {
       key: 'imageUrl',
-      label: 'Left Portrait Image URL (leave default or paste custom URL)',
-      kind: 'text',
+      label: 'Left Portrait Image',
+      kind: 'image-upload',
+      placeholder: '/uploads/cms/... or leave blank for default portrait',
     },
     {
       key: 'defaultCountryCode',

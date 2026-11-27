@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AasanBimaBanner from '../assets/images/AasanBimaHome.jpeg';
+import { isSafeMediaUrl } from '../services/uploadService';
 import {
   ArrowRight,
   Building2,
@@ -105,7 +106,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal, data }) =
   const accreditationRight = data?.accreditationRight ?? '100% Job Assistance';
   const formEyebrow = data?.formEyebrow ?? 'AASAN BIMA EDUCATION · Online Training';
   const formTitle = data?.formTitle ?? 'Enquire About Paid Internship Programme';
-  const bannerImageUrl = data?.bannerImageUrl || AasanBimaBanner;
+  const rawBannerImage =
+    typeof data?.bannerImageUrl === 'string' ? data.bannerImageUrl.trim() : '';
+  const bannerImageUrl = isSafeMediaUrl(rawBannerImage)
+    ? rawBannerImage
+    : AasanBimaBanner;
+
+  useEffect(() => {
+    setImageError(false);
+  }, [bannerImageUrl]);
 
   return (
     <section
@@ -328,6 +337,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal, data }) =
                   <div className="relative h-64 sm:h-72 w-full bg-[#EAF0FA] overflow-hidden">
                     {!imageError ? (
                       <img
+                        key={bannerImageUrl}
                         src={bannerImageUrl}
                         alt="Aasan Bima Insurance Internship Program"
                         referrerPolicy="no-referrer"

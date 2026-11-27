@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import OneonOneCounselling from '../assets/images/AasanBimaBannerOneOnOneCounselling.jpeg';
+import { isSafeMediaUrl } from '../services/uploadService';
 import {
   AlertCircle,
   CheckCircle2,
@@ -57,7 +58,11 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
     data?.mentorSubtitle ??
     '1-on-1 guidance on insurance career paths, syllabus fit, and paid internship eligibility';
   const screenCaption = data?.screenCaption ?? 'Live 1-on-1 Counselling & Internship Guidance';
-  const mentorImageUrl = data?.mentorImageUrl || OneonOneCounselling;
+  const rawMentorImage =
+    typeof data?.mentorImageUrl === 'string' ? data.mentorImageUrl.trim() : '';
+  const mentorImageUrl = isSafeMediaUrl(rawMentorImage)
+    ? rawMentorImage
+    : OneonOneCounselling;
   const formHeading = data?.formHeading ?? 'Reach out to our career counsellor for free';
   const submitLabel = data?.submitLabel ?? 'Book Free Counselling';
 
@@ -73,6 +78,10 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [mentorImageUrl]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,6 +170,7 @@ export const CareerCounsellorSection: React.FC<CareerCounsellorSectionProps> = (
                       <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1455D9] to-[#E4B052] p-0.5 mb-4 shadow-lg overflow-hidden">
                         {!imgError ? (
                           <img
+                            key={mentorImageUrl}
                             src={mentorImageUrl}
                             alt="One-on-one career counselling mentor"
                             onError={() => setImgError(true)}
