@@ -8,6 +8,7 @@ export interface EnquiryPayload {
   mobileNumber: string;
   email: string;
   qualification: string;
+  graduationYear?: string;
   currentStatus: CurrentStatus;
   city: string;
   preferredContact: PreferredContactMethod;
@@ -21,7 +22,7 @@ export interface EnquirySubmissionResult {
 }
 
 export function formatEnquiryMessage(payload: EnquiryPayload): string {
-  return [
+  const lines = [
     'Hello AASAN BIMA EDUCATION Team,',
     'I would like to enquire about the Online Paid Internship Programme.',
     '',
@@ -29,10 +30,19 @@ export function formatEnquiryMessage(payload: EnquiryPayload): string {
     `Mobile Number: ${payload.mobileNumber}`,
     `Email Address: ${payload.email}`,
     `Current Qualification: ${payload.qualification}`,
+  ];
+
+  if (payload.graduationYear && payload.graduationYear.trim()) {
+    lines.push(`Graduation Year: ${payload.graduationYear.trim()}`);
+  }
+
+  lines.push(
     `Current Status: ${payload.currentStatus}`,
     `City: ${payload.city}`,
-    `Preferred Contact Method: ${payload.preferredContact}`,
-  ].join('\n');
+    `Preferred Contact Method: ${payload.preferredContact}`
+  );
+
+  return lines.join('\n');
 }
 
 export function buildWhatsAppEnquiryUrl(payload: EnquiryPayload): string | null {

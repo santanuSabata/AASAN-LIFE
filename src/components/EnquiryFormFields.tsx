@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
+import { z } from 'zod';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
-  CheckCircle2,
   Copy,
   Check,
   Download,
@@ -28,12 +29,17 @@ interface FormErrors {
   mobileNumber?: string;
   email?: string;
   qualification?: string;
+  graduationYear?: string;
+  currentStatus?: string;
   city?: string;
+  preferredContact?: string;
 }
 
 interface EnquiryFormFieldsProps {
   idPrefix: string;
   compact?: boolean;
+  showGraduationYear?: boolean;
+  validationSchema?: z.ZodType<EnquiryPayload>;
   downloadPdfUrl?: string;
   downloadPdfFileName?: string;
   downloadPdfLabel?: string;
@@ -45,6 +51,7 @@ const INITIAL_FORM: EnquiryPayload = {
   mobileNumber: '',
   email: '',
   qualification: '',
+  graduationYear: '',
   currentStatus: 'Student',
   city: '',
   preferredContact: 'WhatsApp',
@@ -56,6 +63,34 @@ const STATUS_OPTIONS: CurrentStatus[] = [
   'Working Professional',
   'Other',
 ];
+
+export const DEFAULT_ENQUIRY_SCHEMA: z.ZodType<EnquiryPayload> = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your full name (at least 2 characters).')
+    .max(100, 'Full name must be under 100 characters.'),
+  mobileNumber: z
+    .string()
+    .trim()
+    .transform((val) => normalizeIndianMobile(val))
+    .refine(
+      (val) => /^[6-9]\d{9}$/.test(val),
+      'Please enter a valid 10-digit Indian mobile number (starting with 6–9).'
+    ),
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address (e.g. name@example.com).'),
+  qualification: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your current qualification.'),
+  graduationYear: z.string().trim().optional(),
+  currentStatus: z.enum(['Student', 'Graduate', 'Working Professional', 'Other']),
+  city: z.string().trim().min(2, 'Please enter your city.'),
+  preferredContact: z.enum(['Call', 'WhatsApp']),
+});
 
 function normalizeIndianMobile(raw: string): string {
   const digits = raw.replace(/\D/g, '');
@@ -92,6 +127,8 @@ function triggerFileDownload(url: string, fileName: string): void {
 export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
   idPrefix,
   compact = false,
+  showGraduationYear = false,
+  validationSchema,
   downloadPdfUrl,
   downloadPdfFileName,
   downloadPdfLabel = 'Download Institutional Profile (PDF)',
@@ -109,33 +146,25 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
       ? downloadPdfUrl.trim()
       : null;
   const safePdfFileName = sanitizeDownloadFileName(downloadPdfFileName);
+  const activeSchema = validationSchema ?? DEFAULT_ENQUIRY_SCHEMA;
 
-  const validate = (): FormErrors => {
+  const validateWithZod = (): {
+    data: EnquiryPayload | null;
+    errors: FormErrors;
+  } => {
+    const parsed = activeSchema.safeParse(formData);
+    if (parsed.success) {
+      return { data: parsed.data, errors: {} };
+    }
+
     const nextErrors: FormErrors = {};
-
-    if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
-      nextErrors.fullName = 'Please enter your full name (at least 2 characters).';
+    for (const issue of parsed.error.issues) {
+      const fieldKey = issue.path[0] as keyof FormErrors | undefined;
+      if (fieldKey && !nextErrors[fieldKey]) {
+        nextErrors[fieldKey] = issue.message;
+      }
     }
-
-    const cleanedMobile = normalizeIndianMobile(formData.mobileNumber);
-    if (!/^[6-9]\d{9}$/.test(cleanedMobile)) {
-      nextErrors.mobileNumber = 'Please enter a valid 10-digit Indian mobile number.';
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email.trim())) {
-      nextErrors.email = 'Please enter a valid email address.';
-    }
-
-    if (!formData.qualification.trim()) {
-      nextErrors.qualification = 'Please enter your current qualification.';
-    }
-
-    if (!formData.city.trim()) {
-      nextErrors.city = 'Please enter your city.';
-    }
-
-    return nextErrors;
+    return { data: null, errors: nextErrors };
   };
 
   const handleFieldChange = <K extends keyof EnquiryPayload>(
@@ -157,9 +186,9 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const validationErrors = validate();
+    const { data: validatedPayload, errors: validationErrors } = validateWithZod();
 
-    if (Object.keys(validationErrors).length > 0) {
+    if (!validatedPayload || Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
@@ -169,13 +198,18 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
 
     try {
       const normalizedPayload: EnquiryPayload = {
-        ...formData,
-        fullName: formData.fullName.trim(),
-        mobileNumber: normalizeIndianMobile(formData.mobileNumber),
-        email: formData.email.trim(),
-        qualification: formData.qualification.trim(),
-        city: formData.city.trim(),
+        ...validatedPayload,
+        fullName: validatedPayload.fullName.trim(),
+        mobileNumber: normalizeIndianMobile(validatedPayload.mobileNumber),
+        email: validatedPayload.email.trim(),
+        qualification: validatedPayload.qualification.trim(),
+        graduationYear: validatedPayload.graduationYear?.trim() || undefined,
+        city: validatedPayload.city.trim(),
       };
+
+      const graduationSuffix = normalizedPayload.graduationYear
+        ? ` | Graduation Year: ${normalizedPayload.graduationYear}`
+        : '';
 
       // 1. Transmit directly to Google Sheets via your Apps Script Web App
       await submitEnquiryToGoogleSheet({
@@ -183,7 +217,7 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
         name: normalizedPayload.fullName,
         phone: normalizedPayload.mobileNumber,
         course: `${normalizedPayload.qualification} (${normalizedPayload.currentStatus})`,
-        message: `City: ${normalizedPayload.city} | Preferred Contact: ${normalizedPayload.preferredContact}`,
+        message: `City: ${normalizedPayload.city}${graduationSuffix} | Preferred Contact: ${normalizedPayload.preferredContact}`,
         source: idPrefix,
       } as any);
 
@@ -234,13 +268,55 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
 
   if (submissionResult) {
     return (
-      <div className="space-y-5" role="status" aria-live="polite">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+        className="space-y-5 origin-center"
+        role="status"
+        aria-live="polite"
+      >
         {submissionResult.mode === 'live-api' ? (
-          <div className="flex items-start gap-3.5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
-            <CheckCircle2
-              className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+            className="flex items-start gap-3.5 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 shadow-xs"
+          >
+            {/* Animated Success Scale & Checkmark Ring */}
+            <div className="relative flex items-center justify-center w-11 h-11 shrink-0">
+              <motion.span
+                aria-hidden="true"
+                initial={{ scale: 0.65, opacity: 0.65 }}
+                animate={{ scale: 1.55, opacity: 0 }}
+                transition={{ duration: 0.85, ease: 'easeOut' }}
+                className="absolute inset-0 rounded-full bg-emerald-400/50"
+              />
+              <motion.div
+                initial={{ scale: 0, rotate: -18 }}
+                animate={{ scale: [0, 1.16, 1], rotate: 0 }}
+                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                className="relative w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-[0_6px_16px_rgba(5,150,105,0.35)]"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="w-5 h-5"
+                  aria-hidden="true"
+                >
+                  <motion.path
+                    d="M5 13l4 4L19 7"
+                    stroke="currentColor"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ delay: 0.16, duration: 0.35, ease: 'easeOut' }}
+                  />
+                </svg>
+              </motion.div>
+            </div>
             <div>
               <h3 className="text-lg font-bold">Enquiry Submitted Successfully</h3>
               <p className="text-sm mt-1">
@@ -248,7 +324,7 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
                 contact you via {formData.preferredContact}.
               </p>
             </div>
-          </div>
+          </motion.div>
         ) : (
           <div className="flex items-start gap-3.5 p-4 rounded-xl bg-amber-50 border border-amber-200 text-[#0A2055]">
             <Info className="w-6 h-6 text-[#E4B052] shrink-0 mt-0.5" aria-hidden="true" />
@@ -264,7 +340,12 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
         )}
 
         {safePdfUrl && (
-          <div className="rounded-xl bg-gradient-to-r from-[#0A2055] to-[#123278] text-white p-4 sm:p-5 border border-[#E4B052]/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ delay: 0.12, type: 'spring', stiffness: 300, damping: 24 }}
+            className="rounded-xl bg-gradient-to-r from-[#0A2055] to-[#123278] text-white p-4 sm:p-5 border border-[#E4B052]/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-lg bg-[#E4B052]/20 border border-[#E4B052]/40 flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
@@ -286,12 +367,12 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
               href={safePdfUrl}
               download={safePdfFileName}
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#E4B052] hover:bg-[#d69f3f] text-[#0A2055] text-sm font-bold transition-colors whitespace-nowrap shrink-0 shadow-xs"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#E4B052] hover:bg-[#d69f3f] text-[#0A2055] text-sm font-bold transition-transform duration-150 hover:scale-[1.02] active:scale-[0.98] whitespace-nowrap shrink-0 shadow-xs"
             >
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{downloadPdfLabel}</span>
             </a>
-          </div>
+          </motion.div>
         )}
 
         <div className="bg-[#F5F8FC] border border-[#0A2055]/10 rounded-xl p-5">
@@ -350,7 +431,7 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
             Edit or Submit Another Enquiry
           </button>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -567,6 +648,52 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
             </p>
           )}
         </div>
+
+        {/* 6b. Graduation Year (shown when enabled, e.g. InternshipModal) */}
+        {showGraduationYear && (
+          <div className="sm:col-span-2">
+            <label
+              htmlFor={`${idPrefix}-graduationYear`}
+              className="block text-sm font-semibold text-[#0A2055] mb-1.5"
+            >
+              Graduation Year <span className="text-[#E4B052]">*</span>
+            </label>
+            <input
+              id={`${idPrefix}-graduationYear`}
+              name="graduationYear"
+              type="text"
+              inputMode="numeric"
+              maxLength={4}
+              required
+              value={formData.graduationYear ?? ''}
+              onChange={(e) =>
+                handleFieldChange(
+                  'graduationYear',
+                  e.target.value.replace(/\D/g, '').slice(0, 4)
+                )
+              }
+              placeholder="e.g. 2026"
+              aria-invalid={Boolean(errors.graduationYear)}
+              aria-describedby={
+                errors.graduationYear ? `${idPrefix}-graduationYear-error` : undefined
+              }
+              className={`w-full ${inputPad} text-[#17233D] bg-[#F5F8FC]/60 border rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1455D9]/30 focus:bg-white transition-colors tabular-nums ${
+                errors.graduationYear
+                  ? 'border-red-600 focus:border-red-600'
+                  : 'border-[#0A2055]/15 focus:border-[#1455D9]'
+              }`}
+            />
+            {errors.graduationYear && (
+              <p
+                id={`${idPrefix}-graduationYear-error`}
+                className="mt-1.5 text-xs font-medium text-red-700 flex items-center gap-1"
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{errors.graduationYear}</span>
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 7. Preferred Contact Method */}

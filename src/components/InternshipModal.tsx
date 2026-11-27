@@ -1,11 +1,59 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, CheckCircle2, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { z } from 'zod';
 import { EnquiryFormFields } from './EnquiryFormFields';
 import { EASE_PREMIUM } from './motion/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
 import { DEFAULT_INTERNSHIP_MODAL_DATA } from '../data/defaultCmsContent';
 import { isSafeMediaUrl } from '../services/uploadService';
+import type { EnquiryPayload } from '../services/enquiryService';
+
+const CURRENT_YEAR = new Date().getFullYear();
+const MIN_GRADUATION_YEAR = 1970;
+const MAX_GRADUATION_YEAR = CURRENT_YEAR + 6;
+
+function normalizeIndianPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+  return digits;
+}
+
+export const internshipModalEnquirySchema: z.ZodType<EnquiryPayload> = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your full name (at least 2 characters).')
+    .max(100, 'Full name must be under 100 characters.'),
+  mobileNumber: z
+    .string()
+    .trim()
+    .transform((val) => normalizeIndianPhone(val))
+    .refine(
+      (val) => /^[6-9]\d{9}$/.test(val),
+      'Please enter a valid 10-digit Indian mobile number (starting with 6–9).'
+    ),
+  email: z
+    .string()
+    .trim()
+    .email('Please enter a valid email address (e.g. name@example.com).'),
+  qualification: z
+    .string()
+    .trim()
+    .min(2, 'Please enter your current qualification.'),
+  graduationYear: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, 'Please enter a valid 4-digit graduation year (e.g. 2026).')
+    .refine((val) => {
+      const year = Number(val);
+      return year >= MIN_GRADUATION_YEAR && year <= MAX_GRADUATION_YEAR;
+    }, `Graduation year must be between ${MIN_GRADUATION_YEAR} and ${MAX_GRADUATION_YEAR}.`),
+  currentStatus: z.enum(['Student', 'Graduate', 'Working Professional', 'Other']),
+  city: z.string().trim().min(2, 'Please enter your city.'),
+  preferredContact: z.enum(['Call', 'WhatsApp']),
+});
 
 interface InternshipModalProps {
   isOpen: boolean;
@@ -356,6 +404,8 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                 <EnquiryFormFields
                   idPrefix="modal"
                   compact
+                  showGraduationYear
+                  validationSchema={internshipModalEnquirySchema}
                   downloadPdfUrl={brochurePdfUrl}
                   downloadPdfFileName="AASAN_BIMA_EDU_Institutional_Profile_2026-27.pdf"
                   downloadPdfLabel={brochureDownloadLabel}
