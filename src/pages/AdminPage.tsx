@@ -17,6 +17,7 @@ import {
   Loader2,
   LogOut,
   Menu,
+  PanelTop,
   Plus,
   RotateCcw,
   Save,
@@ -116,11 +117,14 @@ export const AdminPage: React.FC = () => {
     }
   }, [settings, isSettingsDirty]);
 
-  const selectPageView = (pageId: CmsPageId) => {
+  const selectPageView = (pageId: CmsPageId, focusSectionType?: string) => {
     const live = structuredClone(getPage(pageId));
     setActiveView({ kind: 'page', pageId });
     setDraftPage(live);
-    setSelectedSectionId(live.sections[0]?.id ?? '');
+    const matched = focusSectionType
+      ? live.sections.find((s) => s.type === focusSectionType)
+      : undefined;
+    setSelectedSectionId(matched?.id ?? live.sections[0]?.id ?? '');
     setIsPageDirty(false);
     setConfirmReset(false);
     setSidebarOpen(false);
@@ -556,6 +560,30 @@ export const AdminPage: React.FC = () => {
           <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Configuration
           </p>
+          <button
+            type="button"
+            onClick={() => selectPageView('home', 'internship-modal')}
+            className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+              activeView.kind === 'page' &&
+              activeView.pageId === 'home' &&
+              selectedSection?.type === 'internship-modal'
+                ? 'bg-[#0A2055] text-white font-semibold'
+                : 'text-slate-700 hover:bg-slate-100 font-medium'
+            }`}
+          >
+            <PanelTop
+              className={`w-4 h-4 shrink-0 ${
+                activeView.kind === 'page' &&
+                activeView.pageId === 'home' &&
+                selectedSection?.type === 'internship-modal'
+                  ? 'text-[#E4B052]'
+                  : 'text-slate-400'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">InternshipModal</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {

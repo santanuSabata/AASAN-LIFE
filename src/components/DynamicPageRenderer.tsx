@@ -1068,6 +1068,8 @@ export const DynamicPageRenderer: React.FC<DynamicPageRendererProps> = ({
         return <EnquiryForm key={section.id} data={d} />;
       case 'need-help':
         return <NeedHelpSection key={section.id} data={d} />;
+      case 'internship-modal':
+        return null;
       case 'legal-content':
         return <LegalContentBlock key={section.id} data={d} />;
       case 'custom-block':

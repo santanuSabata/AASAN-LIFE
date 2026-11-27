@@ -176,12 +176,32 @@ export const CmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      if (pageId === 'home' && !saved.sections.some((s) => s.type === 'need-help')) {
-        const defaultNeedHelp = DEFAULT_CMS_PAGES.home.sections.find((s) => s.type === 'need-help');
-        if (defaultNeedHelp) {
-          const updatedSections = [...saved.sections];
-          const insertIdx = Math.min(2, updatedSections.length);
-          updatedSections.splice(insertIdx, 0, structuredClone(defaultNeedHelp));
+      if (pageId === 'home') {
+        const updatedSections = [...saved.sections];
+        let changed = false;
+
+        if (!updatedSections.some((s) => s.type === 'need-help')) {
+          const defaultNeedHelp = DEFAULT_CMS_PAGES.home.sections.find(
+            (s) => s.type === 'need-help'
+          );
+          if (defaultNeedHelp) {
+            const insertIdx = Math.min(2, updatedSections.length);
+            updatedSections.splice(insertIdx, 0, structuredClone(defaultNeedHelp));
+            changed = true;
+          }
+        }
+
+        if (!updatedSections.some((s) => s.type === 'internship-modal')) {
+          const defaultModal = DEFAULT_CMS_PAGES.home.sections.find(
+            (s) => s.type === 'internship-modal'
+          );
+          if (defaultModal) {
+            updatedSections.push(structuredClone(defaultModal));
+            changed = true;
+          }
+        }
+
+        if (changed) {
           merged[pageId] = {
             ...saved,
             sections: updatedSections.map((sec, idx) => ({ ...sec, order: idx })),

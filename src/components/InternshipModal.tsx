@@ -3,6 +3,9 @@ import { Award, CheckCircle2, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { EnquiryFormFields } from './EnquiryFormFields';
 import { EASE_PREMIUM } from './motion/MotionPrimitives';
+import { useCms } from '../context/CmsContext';
+import { DEFAULT_INTERNSHIP_MODAL_DATA } from '../data/defaultCmsContent';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 interface InternshipModalProps {
   isOpen: boolean;
@@ -11,12 +14,6 @@ interface InternshipModalProps {
 }
 
 const TWO_MINUTES_MS = 2 * 60 * 1000;
-
-const PROGRAMME_HIGHLIGHTS = [
-  'Job-focused insurance curriculum',
-  'Mentor-led live learning',
-  '100% Online Paid Internship',
-];
 
 function useIsSmOrLarger(): boolean {
   const [isSmOrLarger, setIsSmOrLarger] = useState<boolean>(() => {
@@ -38,24 +35,109 @@ function useIsSmOrLarger(): boolean {
 export const InternshipModal: React.FC<InternshipModalProps> = ({
   isOpen,
   onClose,
-  autoOpenDelayMs = TWO_MINUTES_MS,
+  autoOpenDelayMs,
 }) => {
+  const { getPage } = useCms();
+  const modalSection = getPage('home').sections.find((s) => s.type === 'internship-modal');
+  const isEnabled = modalSection ? modalSection.visible !== false : true;
+  const d = (modalSection?.data ?? {}) as Record<string, any>;
+
+  const promoImageUrl =
+    typeof d.promoImageUrl === 'string' && d.promoImageUrl.trim()
+      ? d.promoImageUrl.trim()
+      : DEFAULT_INTERNSHIP_MODAL_DATA.promoImageUrl;
+  const promoImageAlt =
+    typeof d.promoImageAlt === 'string' && d.promoImageAlt.trim()
+      ? d.promoImageAlt
+      : DEFAULT_INTERNSHIP_MODAL_DATA.promoImageAlt;
+  const badgeText =
+    typeof d.badgeText === 'string' && d.badgeText.trim()
+      ? d.badgeText
+      : DEFAULT_INTERNSHIP_MODAL_DATA.badgeText;
+  const headlinePrefix =
+    typeof d.headlinePrefix === 'string' && d.headlinePrefix.trim()
+      ? d.headlinePrefix
+      : DEFAULT_INTERNSHIP_MODAL_DATA.headlinePrefix;
+  const headlineHighlight =
+    typeof d.headlineHighlight === 'string' && d.headlineHighlight.trim()
+      ? d.headlineHighlight
+      : DEFAULT_INTERNSHIP_MODAL_DATA.headlineHighlight;
+  const highlights: string[] =
+    Array.isArray(d.highlights) && d.highlights.length > 0
+      ? d.highlights.filter((item: unknown): item is string => typeof item === 'string' && item.trim().length > 0)
+      : DEFAULT_INTERNSHIP_MODAL_DATA.highlights;
+  const stat1Value =
+    typeof d.stat1Value === 'string' && d.stat1Value.trim()
+      ? d.stat1Value
+      : DEFAULT_INTERNSHIP_MODAL_DATA.stat1Value;
+  const stat1Label =
+    typeof d.stat1Label === 'string' && d.stat1Label.trim()
+      ? d.stat1Label
+      : DEFAULT_INTERNSHIP_MODAL_DATA.stat1Label;
+  const stat2Value =
+    typeof d.stat2Value === 'string' && d.stat2Value.trim()
+      ? d.stat2Value
+      : DEFAULT_INTERNSHIP_MODAL_DATA.stat2Value;
+  const stat2Label =
+    typeof d.stat2Label === 'string' && d.stat2Label.trim()
+      ? d.stat2Label
+      : DEFAULT_INTERNSHIP_MODAL_DATA.stat2Label;
+  const footerLeft =
+    typeof d.footerLeft === 'string' && d.footerLeft.trim()
+      ? d.footerLeft
+      : DEFAULT_INTERNSHIP_MODAL_DATA.footerLeft;
+  const footerCenter =
+    typeof d.footerCenter === 'string' && d.footerCenter.trim()
+      ? d.footerCenter
+      : DEFAULT_INTERNSHIP_MODAL_DATA.footerCenter;
+  const footerRight =
+    typeof d.footerRight === 'string' && d.footerRight.trim()
+      ? d.footerRight
+      : DEFAULT_INTERNSHIP_MODAL_DATA.footerRight;
+  const formEyebrow =
+    typeof d.formEyebrow === 'string' && d.formEyebrow.trim()
+      ? d.formEyebrow
+      : DEFAULT_INTERNSHIP_MODAL_DATA.formEyebrow;
+  const formTitle =
+    typeof d.formTitle === 'string' && d.formTitle.trim()
+      ? d.formTitle
+      : DEFAULT_INTERNSHIP_MODAL_DATA.formTitle;
+  const formDescription =
+    typeof d.formDescription === 'string' && d.formDescription.trim()
+      ? d.formDescription
+      : DEFAULT_INTERNSHIP_MODAL_DATA.formDescription;
+
+  const configuredDelaySeconds =
+    typeof d.autoOpenDelaySeconds === 'number' && !Number.isNaN(d.autoOpenDelaySeconds)
+      ? Math.max(0, d.autoOpenDelaySeconds)
+      : DEFAULT_INTERNSHIP_MODAL_DATA.autoOpenDelaySeconds;
+  const effectiveDelayMs =
+    typeof autoOpenDelayMs === 'number'
+      ? autoOpenDelayMs
+      : configuredDelaySeconds > 0
+        ? configuredDelaySeconds * 1000
+        : 0;
+
   const [promoImgError, setPromoImgError] = useState(false);
   const [timedOpen, setTimedOpen] = useState(false);
   const hasAutoOpenedRef = useRef(false);
   const isSmOrLarger = useIsSmOrLarger();
 
-  // Start a single 2-minute timer on mount
   useEffect(() => {
-    if (hasAutoOpenedRef.current) return;
+    setPromoImgError(false);
+  }, [promoImageUrl]);
+
+  // Start a single timed popup trigger if enabled and delay > 0
+  useEffect(() => {
+    if (!isEnabled || hasAutoOpenedRef.current || effectiveDelayMs <= 0) return;
 
     const timerId = window.setTimeout(() => {
       hasAutoOpenedRef.current = true;
       setTimedOpen(true);
-    }, autoOpenDelayMs);
+    }, effectiveDelayMs || TWO_MINUTES_MS);
 
     return () => window.clearTimeout(timerId);
-  }, [autoOpenDelayMs]);
+  }, [effectiveDelayMs, isEnabled]);
 
   // If manually opened before timer fires, mark auto-open as already handled
   useEffect(() => {
@@ -70,8 +152,9 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
     onClose();
   }, [onClose]);
 
-  const isModalActive = isOpen || timedOpen;
+  const isModalActive = isEnabled && (isOpen || timedOpen);
   const shouldShowModal = isModalActive && isSmOrLarger;
+  const hasValidPromoImage = isSafeMediaUrl(promoImageUrl) && !promoImgError;
 
   useEffect(() => {
     if (!shouldShowModal) return;
@@ -156,19 +239,19 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
               <div className="relative z-10 text-center space-y-2.5">
                 <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-[#E4B052]/45 text-[11px] font-bold tracking-wide text-[#E4B052] shadow-xs">
                   <Award className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                  <span>AASAN BIMA EDUCATION · Paid Internship</span>
+                  <span>{badgeText}</span>
                 </div>
 
                 <h3 className="font-serif italic text-2xl leading-snug text-white">
-                  Success Stories that Give You
+                  {headlinePrefix}
                   <span className="block not-italic font-sans font-extrabold text-xl bg-gradient-to-r from-white via-[#FDE68A] to-[#E4B052] bg-clip-text text-transparent mt-0.5">
-                    Clarity and Confidence
+                    {headlineHighlight}
                   </span>
                 </h3>
 
                 <div className="bg-white/[0.06] backdrop-blur-xs border border-white/10 rounded-2xl p-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-white/90">
-                  {PROGRAMME_HIGHLIGHTS.map((item) => (
-                    <span key={item} className="inline-flex items-center gap-1">
+                  {highlights.map((item, idx) => (
+                    <span key={`${item}-${idx}`} className="inline-flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-[#E4B052] shrink-0" />
                       <span>{item}</span>
                     </span>
@@ -179,10 +262,11 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
               <div className="relative z-10 my-auto pt-4">
                 <div className="relative mx-auto max-w-[235px] rounded-2xl border border-white/15 bg-white/[0.05] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.5)] overflow-hidden">
                   <div className="relative rounded-xl overflow-hidden aspect-[4/4.3] bg-[#07122B]">
-                    {!promoImgError ? (
+                    {hasValidPromoImage ? (
                       <img
-                        src="/assets/images/instructor_pallavi.jpeg"
-                        alt="AASAN BIMA EDUCATION programme mentor"
+                        key={promoImageUrl}
+                        src={promoImageUrl}
+                        alt={promoImageAlt}
                         onError={() => setPromoImgError(true)}
                         className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover/panel:scale-105"
                       />
@@ -194,7 +278,7 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                           </div>
                         </div>
                         <span className="text-xs font-bold uppercase tracking-wider text-white">
-                          AASAN BIMA EDU
+                          {footerLeft}
                         </span>
                       </div>
                     )}
@@ -212,19 +296,19 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
                 >
                   <div className="rounded-xl bg-white/[0.08] backdrop-blur-md border border-white/15 px-3 py-2 flex-1">
                     <p className="text-sm font-extrabold text-[#E4B052] leading-none">
-                      6000+ <span className="text-xs">😊</span>
+                      {stat1Value}
                     </p>
                     <p className="text-[10px] text-white/75 mt-1 leading-tight">
-                      Happy Placed Learners
+                      {stat1Label}
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-white/[0.08] backdrop-blur-md border border-white/15 px-3 py-2 flex-1 text-right">
                     <p className="text-sm font-extrabold text-white leading-none">
-                      1200+ <span className="text-xs text-emerald-400">📈</span>
+                      {stat2Value}
                     </p>
                     <p className="text-[10px] text-white/75 mt-1 leading-tight">
-                      Hiring Partners
+                      {stat2Label}
                     </p>
                   </div>
                 </motion.div>
@@ -233,12 +317,12 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
               <div className="relative z-10 pt-3 mt-3 border-t border-white/15 flex items-center justify-between gap-2 text-[10px] font-bold tracking-wider uppercase text-white/85">
                 <span className="inline-flex items-center gap-1 text-[#E4B052]">
                   <Sparkles className="w-3 h-3" />
-                  <span>AASAN BIMA EDU</span>
+                  <span>{footerLeft}</span>
                 </span>
                 <span className="text-white/30">|</span>
-                <span>ISO 9001:2015</span>
+                <span>{footerCenter}</span>
                 <span className="text-white/30">|</span>
-                <span className="text-sky-300">100% Online</span>
+                <span className="text-sky-300">{footerRight}</span>
               </div>
             </div>
 
@@ -247,17 +331,16 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
               <div className="pr-2 sm:pr-6 mb-5">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#1455D9]/10 text-[#1455D9] text-[11px] font-bold uppercase tracking-wider mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#1455D9] animate-pulse" />
-                  AASAN BIMA EDUCATION · Online Paid Internship Programme
+                  {formEyebrow}
                 </span>
                 <h2
                   id="internship-modal-title"
                   className="text-xl sm:text-2xl font-extrabold text-[#0A2055] leading-snug"
                 >
-                  Apply for the Insurance Internship Programme
+                  {formTitle}
                 </h2>
                 <p className="text-sm text-[#17233D]/75 mt-1">
-                  Share your details below and our team will contact you with programme and
-                  enrolment information.
+                  {formDescription}
                 </p>
               </div>
 

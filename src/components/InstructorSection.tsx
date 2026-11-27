@@ -20,6 +20,7 @@ import {
   SpotlightCard,
   TextReveal,
 } from './motion/SiteEffects';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 interface InstructorProfile {
   id: string;
@@ -186,6 +187,12 @@ const InstructorCard: React.FC<{
 }> = ({ instructor, index, isVisible }) => {
   const [imgError, setImgError] = useState(false);
 
+  useEffect(() => {
+    setImgError(false);
+  }, [instructor.photoPath]);
+
+  const hasValidPhoto = isSafeMediaUrl(instructor.photoPath) && !imgError;
+
   const initialX = index === 0 ? -16 : index === 2 ? 16 : 0;
 
   return (
@@ -216,7 +223,7 @@ const InstructorCard: React.FC<{
                 className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-[#0A2055] via-[#1455D9] to-[#E4B052] opacity-15 group-hover:opacity-25 blur-sm transition-opacity duration-300"
               />
               <div className="relative rounded-2xl overflow-hidden border-2 border-[#0A2055]/15 bg-[#0A2055] aspect-[4/4.3] shadow-md flex items-center justify-center">
-                {!imgError ? (
+                {hasValidPhoto ? (
                   <img
                     src={instructor.photoPath}
                     alt={`${instructor.name} — ${instructor.role}`}

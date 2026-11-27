@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Award,
   Briefcase,
@@ -11,6 +11,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { EASE_PREMIUM, Reveal } from './motion/MotionPrimitives';
 import { MagneticButton, TextReveal } from './motion/SiteEffects';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 export interface TeamMember {
   id: string;
@@ -103,6 +104,12 @@ const TeamMemberCard: React.FC<TeamMemberCardProps> = ({
 }) => {
   const [imgError, setImgError] = useState(false);
 
+  useEffect(() => {
+    setImgError(false);
+  }, [member.imageUrl]);
+
+  const hasValidPhoto = isSafeMediaUrl(member.imageUrl) && !imgError;
+
   const initials = member.name
     .replace(/^(Mr\.|Ms\.|Mrs\.|Dr\.)\s+/i, '')
     .split(/\s+/)
@@ -144,7 +151,7 @@ const TeamMemberCard: React.FC<TeamMemberCardProps> = ({
           {/* Prominent Portrait & Executive Title Block */}
           <div className="flex items-start gap-4 pb-4 mb-4 border-b border-[#0A2055]/12">
             <div className="w-20 h-20 rounded-xl overflow-hidden bg-[#0A2055] border-2 border-[#C69232]/60 shrink-0 flex items-center justify-center text-white font-extrabold text-lg tracking-wide shadow-xs">
-              {member.imageUrl && !imgError ? (
+              {hasValidPhoto ? (
                 <img
                   src={member.imageUrl}
                   alt={member.name}

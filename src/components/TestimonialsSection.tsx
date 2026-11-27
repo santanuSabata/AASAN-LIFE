@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import { PARTICIPANT_STORIES } from '../config/company';
+import { isSafeMediaUrl } from '../services/uploadService';
 
 interface VideoTestimonialItem {
   id: string;
@@ -106,12 +107,36 @@ function getCardsPerView(): number {
 }
 
 function getEmbedUrl(rawUrl?: string): string | null {
-  if (!rawUrl) return null;
-  if (rawUrl.includes('youtube.com/embed/')) return rawUrl;
+  if (!rawUrl || !isSafeMediaUrl(rawUrl)) return null;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase();
+    const isYouTubeHost =
+      host === 'youtube.com' ||
+      host === 'www.youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'youtube-nocookie.com' ||
+      host === 'www.youtube-nocookie.com';
+    const isShortHost = host === 'youtu.be';
 
-  const watchMatch = rawUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
-  if (watchMatch?.[1]) {
-    return `https://www.youtube.com/embed/${watchMatch[1]}?autoplay=1`;
+    let videoId: string | null = null;
+    if (isYouTubeHost) {
+      if (parsed.pathname.startsWith('/embed/')) {
+        videoId = parsed.pathname.split('/')[2] || null;
+      } else if (parsed.pathname.startsWith('/shorts/')) {
+        videoId = parsed.pathname.split('/')[2] || null;
+      } else {
+        videoId = parsed.searchParams.get('v');
+      }
+    } else if (isShortHost) {
+      videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] || null;
+    }
+
+    if (videoId && /^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+      return `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+    }
+  } catch {
+    return null;
   }
   return null;
 }
@@ -144,6 +169,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
   const [activeVideo, setActiveVideo] = useState<VideoTestimonialItem | null>(null);
   const [modalEntered, setModalEntered] = useState(false);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
 
   const headerView = useInViewport(0.1);
   const carouselView = useInViewport(0.08);
@@ -312,12 +338,28 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
 
                   {/* Participant Identity Footer */}
                   <div className="pt-5 border-t border-[#0A2055]/10 flex items-center gap-3.5">
-                    <div
-                      aria-hidden="true"
-                      className="w-11 h-11 rounded-full bg-[#0A2055] text-white font-[family-name:var(--font-display)] text-sm font-bold flex items-center justify-center shrink-0 transition-transform duration-300 group-hover/card:scale-105"
-                    >
-                      {story.initials}
-                    </div>
+                    {(() => {
+                      const avatarKey = `${story.id || idx}:${story.avatarUrl || ''}`;
+                      const showAvatar =
+                        isSafeMediaUrl(story.avatarUrl) && !brokenAvatars[avatarKey];
+                      return showAvatar ? (
+                        <img
+                          src={story.avatarUrl}
+                          alt={story.name}
+                          onError={() =>
+                            setBrokenAvatars((prev) => ({ ...prev, [avatarKey]: true }))
+                          }
+                          className="w-11 h-11 rounded-full object-cover object-top border border-[#0A2055]/15 shrink-0 transition-transform duration-300 group-hover/card:scale-105"
+                        />
+                      ) : (
+                        <div
+                          aria-hidden="true"
+                          className="w-11 h-11 rounded-full bg-[#0A2055] text-white font-[family-name:var(--font-display)] text-sm font-bold flex items-center justify-center shrink-0 transition-transform duration-300 group-hover/card:scale-105"
+                        >
+                          {story.initials}
+                        </div>
+                      );
+                    })()}
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-[#0A2055] truncate">
                         {story.name}
@@ -392,7 +434,9 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
             className="grid grid-cols-1 md:grid-cols-3 gap-6"
           >
             {videoTestimonials.map((item, idx) => {
-              const showThumb = Boolean(item.thumbnailUrl) && !brokenThumbs[item.id];
+              const thumbKey = `${item.id}:${item.thumbnailUrl || ''}`;
+              const showThumb =
+                isSafeMediaUrl(item.thumbnailUrl) && !brokenThumbs[thumbKey];
               return (
                 <article
                   key={item.id}
@@ -418,10 +462,11 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
                     >
                       {showThumb && (
                         <img
+                          key={item.thumbnailUrl}
                           src={item.thumbnailUrl}
                           alt={`${item.name} video testimonial preview`}
                           onError={() =>
-                            setBrokenThumbs((prev) => ({ ...prev, [item.id]: true }))
+                            setBrokenThumbs((prev) => ({ ...prev, [thumbKey]: true }))
                           }
                           className="w-full h-full object-cover object-top opacity-75 group-hover/vid:scale-105 transition-transform duration-500 ease-out"
                         />
@@ -536,8 +581,9 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
-              ) : activeVideo.videoUrl ? (
+              ) : isSafeMediaUrl(activeVideo.videoUrl) ? (
                 <video
+                  key={activeVideo.videoUrl}
                   src={activeVideo.videoUrl}
                   controls
                   autoPlay
@@ -549,11 +595,9 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({ data }
                     Video Source Not Yet Attached
                   </p>
                   <p className="text-xs text-white/80 leading-relaxed">
-                    Add an <code className="font-mono">.mp4</code> path (e.g.{' '}
-                    <code className="font-mono">/assets/videos/testimonial-1.mp4</code>) or YouTube
-                    link to <code className="font-mono">videoUrl</code> for{' '}
-                    <strong>{activeVideo.name}</strong> in{' '}
-                    <code className="font-mono">VIDEO_TESTIMONIALS</code>.
+                    Upload a video file or attach a YouTube link for{' '}
+                    <strong>{activeVideo.name}</strong> from the Admin Panel under{' '}
+                    <strong>Student Success Stories &amp; Videos</strong>.
                   </p>
                 </div>
               )}

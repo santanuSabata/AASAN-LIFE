@@ -26,11 +26,26 @@ import { DisclaimerPage } from './pages/DisclaimerPage';
 import { AdminPage } from './pages/AdminPage';
 
 export default function App() {
-  const { currentPath } = useAppRouter();
-  const { isAdmin } = useCms();
+  const { currentPath, navigate } = useAppRouter();
+  const { isAdmin, getPage, cmsLoaded } = useCms();
   const isAdminRoute = currentPath === '/admin';
-  const [isInternshipModalOpen, setIsInternshipModalOpen] = useState(!isAdminRoute);
+  const internshipModalSection = getPage('home').sections.find(
+    (s) => s.type === 'internship-modal'
+  );
+  const isModalEnabled = internshipModalSection ? internshipModalSection.visible !== false : true;
+  const autoOpenOnLoad = internshipModalSection?.data?.autoOpenOnLoad !== false;
+
+  const [isInternshipModalOpen, setIsInternshipModalOpen] = useState(false);
+  const [initialAutoOpenChecked, setInitialAutoOpenChecked] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+
+  useEffect(() => {
+    if (!cmsLoaded || initialAutoOpenChecked) return;
+    setInitialAutoOpenChecked(true);
+    if (!isAdminRoute && isModalEnabled && autoOpenOnLoad) {
+      setIsInternshipModalOpen(true);
+    }
+  }, [cmsLoaded, initialAutoOpenChecked, isAdminRoute, isModalEnabled, autoOpenOnLoad]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -39,6 +54,14 @@ export default function App() {
     }
   }, [currentPath]);
 
+  const handleOpenInternshipModal = () => {
+    if (isModalEnabled) {
+      setIsInternshipModalOpen(true);
+    } else {
+      navigate('/contact-us');
+    }
+  };
+
   if (isAdminRoute) {
     return <AdminPage />;
   }
@@ -46,19 +69,19 @@ export default function App() {
   const renderPage = () => {
     switch (currentPath) {
       case '/about-us':
-        return <AboutPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <AboutPage onOpenModal={handleOpenInternshipModal} />;
       case '/internship-program':
-        return <InternshipPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <InternshipPage onOpenModal={handleOpenInternshipModal} />;
       case '/what-you-learn':
-        return <WhatYouLearnPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <WhatYouLearnPage onOpenModal={handleOpenInternshipModal} />;
       case '/benefits':
-        return <BenefitsPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <BenefitsPage onOpenModal={handleOpenInternshipModal} />;
       case '/blog':
-        return <BlogPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <BlogPage onOpenModal={handleOpenInternshipModal} />;
       case '/faq':
-        return <FaqPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <FaqPage onOpenModal={handleOpenInternshipModal} />;
       case '/contact-us':
-        return <ContactPage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <ContactPage onOpenModal={handleOpenInternshipModal} />;
       case '/privacy-policy':
         return <PrivacyPolicyPage />;
       case '/terms-and-conditions':
@@ -67,7 +90,7 @@ export default function App() {
         return <DisclaimerPage />;
       case '/':
       default:
-        return <HomePage onOpenModal={() => setIsInternshipModalOpen(true)} />;
+        return <HomePage onOpenModal={handleOpenInternshipModal} />;
     }
   };
 
@@ -75,7 +98,7 @@ export default function App() {
     <MotionProvider>
       <div className="min-h-screen flex flex-col bg-white text-[#17233D]">
         <ScrollProgressBar />
-        <Navbar onOpenModal={() => setIsInternshipModalOpen(true)} />
+        <Navbar onOpenModal={handleOpenInternshipModal} />
         <main className="flex-1">
           <PageTransitionWrapper routeKey={currentPath}>
             {renderPage()}

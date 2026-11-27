@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { CmsSection, CmsSectionType } from '../../types/cms';
 import { PAGE_REGISTRY } from '../../types/cms';
+import { MediaUploadField } from './MediaUploadField';
 
 type FieldKind =
   | 'text'
@@ -17,6 +18,8 @@ type FieldKind =
   | 'boolean'
   | 'route'
   | 'select'
+  | 'image-upload'
+  | 'video-upload'
   | 'string-list'
   | 'object-list';
 
@@ -143,7 +146,12 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
         { key: 'role', label: 'Role / Title', kind: 'text' },
         { key: 'badge', label: 'Badge Text', kind: 'text' },
         { key: 'initials', label: 'Fallback Initials', kind: 'text' },
-        { key: 'photoPath', label: 'Photo URL / Path', kind: 'text' },
+        {
+          key: 'photoPath',
+          label: 'Educator Photo',
+          kind: 'image-upload',
+          placeholder: '/uploads/cms/... or image URL',
+        },
         { key: 'bio', label: 'Biography', kind: 'textarea', rows: 3 },
         { key: 'highlights', label: 'Specialization Highlights', kind: 'string-list' },
       ],
@@ -247,6 +255,7 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
         id: `story-${Date.now()}`,
         name: 'Learner Name',
         initials: 'LN',
+        avatarUrl: '',
         qualification: 'Graduate',
         city: 'City',
         focusArea: 'Insurance Operations',
@@ -254,7 +263,13 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
       }),
       fields: [
         { key: 'name', label: 'Student Name', kind: 'text' },
-        { key: 'initials', label: 'Avatar Initials', kind: 'text' },
+        { key: 'initials', label: 'Avatar Initials (fallback)', kind: 'text' },
+        {
+          key: 'avatarUrl',
+          label: 'Student Photo (Optional)',
+          kind: 'image-upload',
+          placeholder: 'Upload a student photo or leave blank for initials',
+        },
         { key: 'qualification', label: 'Qualification', kind: 'text' },
         { key: 'city', label: 'City', kind: 'text' },
         { key: 'focusArea', label: 'Focus Area', kind: 'text' },
@@ -288,8 +303,18 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
         { key: 'focusArea', label: 'Focus Area', kind: 'text' },
         { key: 'duration', label: 'Duration (e.g. 01:45)', kind: 'text' },
         { key: 'quote', label: 'Quote', kind: 'textarea', rows: 2 },
-        { key: 'thumbnailUrl', label: 'Thumbnail Image URL', kind: 'text' },
-        { key: 'videoUrl', label: 'YouTube or MP4 Video URL', kind: 'text' },
+        {
+          key: 'thumbnailUrl',
+          label: 'Video Thumbnail Image',
+          kind: 'image-upload',
+          placeholder: 'Upload a thumbnail image or paste URL',
+        },
+        {
+          key: 'videoUrl',
+          label: 'Video File or YouTube URL',
+          kind: 'video-upload',
+          placeholder: 'Upload MP4/WebM/MOV or paste YouTube link',
+        },
       ],
     },
   ],
@@ -338,7 +363,12 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
         { key: 'name', label: 'Full Name', kind: 'text' },
         { key: 'role', label: 'Role', kind: 'text' },
         { key: 'specialization', label: 'Specialization', kind: 'text' },
-        { key: 'imageUrl', label: 'Portrait Image URL', kind: 'text' },
+        {
+          key: 'imageUrl',
+          label: 'Member Photo',
+          kind: 'image-upload',
+          placeholder: '/uploads/cms/... or image URL',
+        },
         { key: 'bio', label: 'Biography', kind: 'textarea', rows: 3 },
         { key: 'focusAreas', label: 'Key Focus Areas', kind: 'string-list' },
       ],
@@ -746,6 +776,36 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'successMessage', label: 'Confirmation Message', kind: 'textarea', rows: 2 },
   ],
 
+  'internship-modal': [
+    {
+      key: 'promoImageUrl',
+      label: 'Modal Portrait / Banner Image',
+      kind: 'image-upload',
+      placeholder: '/uploads/cms/... or image URL',
+    },
+    { key: 'promoImageAlt', label: 'Image Alt Text', kind: 'text' },
+    { key: 'autoOpenOnLoad', label: 'Auto-Open Popup on Initial Visit', kind: 'boolean' },
+    {
+      key: 'autoOpenDelaySeconds',
+      label: 'Timed Auto-Open Delay (seconds, 0 to disable)',
+      kind: 'number',
+    },
+    { key: 'badgeText', label: 'Left Top Badge Text', kind: 'text' },
+    { key: 'headlinePrefix', label: 'Left Headline Line 1', kind: 'text' },
+    { key: 'headlineHighlight', label: 'Left Headline Highlight', kind: 'text' },
+    { key: 'highlights', label: 'Programme Highlights', kind: 'string-list' },
+    { key: 'stat1Value', label: 'Left Stat Value (e.g. 6000+)', kind: 'text' },
+    { key: 'stat1Label', label: 'Left Stat Label', kind: 'text' },
+    { key: 'stat2Value', label: 'Right Stat Value (e.g. 1200+)', kind: 'text' },
+    { key: 'stat2Label', label: 'Right Stat Label', kind: 'text' },
+    { key: 'footerLeft', label: 'Bottom Bar Left Text', kind: 'text' },
+    { key: 'footerCenter', label: 'Bottom Bar Center Text', kind: 'text' },
+    { key: 'footerRight', label: 'Bottom Bar Right Text', kind: 'text' },
+    { key: 'formEyebrow', label: 'Form Top Eyebrow', kind: 'text' },
+    { key: 'formTitle', label: 'Form Heading', kind: 'text' },
+    { key: 'formDescription', label: 'Form Description', kind: 'textarea', rows: 2 },
+  ],
+
   'legal-content': [
     { key: 'effectiveYear', label: 'Effective Year', kind: 'text' },
     { key: 'footerLinkLabel', label: 'Related Legal Link Label', kind: 'text' },
@@ -1121,6 +1181,28 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ spec, value, onChange }) 
             ))}
           </select>
         </div>
+      );
+
+    case 'image-upload':
+      return (
+        <MediaUploadField
+          label={spec.label}
+          kind="image"
+          value={typeof value === 'string' ? value : ''}
+          placeholder={spec.placeholder}
+          onChange={(nextUrl) => onChange(nextUrl)}
+        />
+      );
+
+    case 'video-upload':
+      return (
+        <MediaUploadField
+          label={spec.label}
+          kind="video"
+          value={typeof value === 'string' ? value : ''}
+          placeholder={spec.placeholder}
+          onChange={(nextUrl) => onChange(nextUrl)}
+        />
       );
 
     case 'string-list':

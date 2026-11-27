@@ -48,6 +48,32 @@ export const DEFAULT_NEED_HELP_DATA = {
   ],
 };
 
+export const DEFAULT_INTERNSHIP_MODAL_DATA = {
+  promoImageUrl: '/assets/images/instructor_pallavi.jpeg',
+  promoImageAlt: 'AASAN BIMA EDUCATION programme mentor',
+  autoOpenOnLoad: true,
+  autoOpenDelaySeconds: 120,
+  badgeText: 'AASAN BIMA EDUCATION · Paid Internship',
+  headlinePrefix: 'Success Stories that Give You',
+  headlineHighlight: 'Clarity and Confidence',
+  highlights: [
+    'Job-focused insurance curriculum',
+    'Mentor-led live learning',
+    '100% Online Paid Internship',
+  ],
+  stat1Value: '6000+',
+  stat1Label: 'Happy Placed Learners',
+  stat2Value: '1200+',
+  stat2Label: 'Hiring Partners',
+  footerLeft: 'AASAN BIMA EDU',
+  footerCenter: 'ISO 9001:2015',
+  footerRight: '100% Online',
+  formEyebrow: 'AASAN BIMA EDUCATION · Online Paid Internship Programme',
+  formTitle: 'Apply for the Insurance Internship Programme',
+  formDescription:
+    'Share your details below and our team will contact you with programme and enrolment information.',
+};
+
 export const DEFAULT_CMS_SETTINGS: CmsSettingsDoc = {
   settingId: 'site-config',
   isPublic: true,
@@ -650,6 +676,14 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
         visible: true,
         order: 11,
         data: structuredClone(DEFAULT_FINAL_CTA_DATA),
+      },
+      {
+        id: 'internship-modal',
+        type: 'internship-modal',
+        label: 'InternshipModal (Popup Banner)',
+        visible: true,
+        order: 12,
+        data: structuredClone(DEFAULT_INTERNSHIP_MODAL_DATA),
       },
     ],
   },

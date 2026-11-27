@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,233 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isProduction = process.env.NODE_ENV === 'production';
 const PORT = Number(process.env.PORT || 3000);
+
+const BOOTSTRAPPED_ADMIN_EMAIL = 'sabatasantanu@gmail.com';
+const FIREBASE_CERTS_URL =
+  'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
+const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+
+const UPLOADS_ROOT = path.resolve(__dirname, 'public', 'uploads');
+const CMS_UPLOADS_DIR = path.resolve(UPLOADS_ROOT, 'cms');
+
+interface FirebaseAppletConfig {
+  projectId: string;
+  firestoreDatabaseId: string;
+}
+
+function loadFirebaseAppletConfig(): FirebaseAppletConfig | null {
+  try {
+    const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<FirebaseAppletConfig>;
+    if (typeof parsed.projectId === 'string' && parsed.projectId.trim()) {
+      return {
+        projectId: parsed.projectId.trim(),
+        firestoreDatabaseId:
+          typeof parsed.firestoreDatabaseId === 'string' && parsed.firestoreDatabaseId.trim()
+            ? parsed.firestoreDatabaseId.trim()
+            : '(default)',
+      };
+    }
+  } catch (err) {
+    console.warn('Could not read firebase-applet-config.json:', err);
+  }
+  return null;
+}
+
+const FIREBASE_APPLET_CONFIG = loadFirebaseAppletConfig();
+
+let cachedFirebaseCerts: Record<string, string> = {};
+let cachedFirebaseCertsExpiresAt = 0;
+
+async function getFirebasePublicCerts(forceRefresh = false): Promise<Record<string, string>> {
+  const now = Date.now();
+  if (!forceRefresh && cachedFirebaseCertsExpiresAt > now && Object.keys(cachedFirebaseCerts).length > 0) {
+    return cachedFirebaseCerts;
+  }
+
+  const response = await fetch(FIREBASE_CERTS_URL);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Firebase public certificates (${response.status})`);
+  }
+
+  const cacheControl = response.headers.get('cache-control') || '';
+  const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
+  const maxAgeSec = maxAgeMatch ? Number(maxAgeMatch[1]) : 3600;
+  const certs = (await response.json()) as Record<string, string>;
+
+  cachedFirebaseCerts = certs;
+  cachedFirebaseCertsExpiresAt = now + Math.max(60, maxAgeSec) * 1000;
+  return certs;
+}
+
+interface VerifiedFirebaseUser {
+  uid: string;
+  email: string;
+  emailVerified: boolean;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFirebaseUser | null> {
+  if (!FIREBASE_APPLET_CONFIG) return null;
+
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+
+  const [headerB64, payloadB64, sigB64] = parts;
+
+  let header: { alg?: string; kid?: string };
+  let payload: {
+    aud?: string;
+    iss?: string;
+    sub?: string;
+    exp?: number;
+    iat?: number;
+    auth_time?: number;
+    email?: string;
+    email_verified?: boolean;
+  };
+
+  try {
+    header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8'));
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch {
+    return null;
+  }
+
+  if (header.alg !== 'RS256' || typeof header.kid !== 'string' || !header.kid) {
+    return null;
+  }
+
+  let certs = await getFirebasePublicCerts(false);
+  let certPem = certs[header.kid];
+  if (!certPem) {
+    certs = await getFirebasePublicCerts(true);
+    certPem = certs[header.kid];
+  }
+  if (!certPem) return null;
+
+  const verifier = crypto.createVerify('RSA-SHA256');
+  verifier.update(`${headerB64}.${payloadB64}`);
+  verifier.end();
+
+  const signatureValid = verifier.verify(certPem, Buffer.from(sigB64, 'base64url'));
+  if (!signatureValid) return null;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const expectedIssuer = `https://securetoken.google.com/${FIREBASE_APPLET_CONFIG.projectId}`;
+
+  if (
+    payload.aud !== FIREBASE_APPLET_CONFIG.projectId ||
+    payload.iss !== expectedIssuer ||
+    typeof payload.sub !== 'string' ||
+    !payload.sub.trim() ||
+    typeof payload.exp !== 'number' ||
+    payload.exp <= nowSec ||
+    typeof payload.iat !== 'number' ||
+    payload.iat > nowSec + 300 ||
+    (typeof payload.auth_time === 'number' && payload.auth_time > nowSec + 300)
+  ) {
+    return null;
+  }
+
+  return {
+    uid: payload.sub,
+    email: typeof payload.email === 'string' ? payload.email.toLowerCase() : '',
+    emailVerified: payload.email_verified === true,
+  };
+}
+
+async function isAuthorizedCmsAdmin(user: VerifiedFirebaseUser, idToken: string): Promise<boolean> {
+  if (!user.emailVerified) return false;
+  if (user.email === BOOTSTRAPPED_ADMIN_EMAIL) return true;
+  if (!FIREBASE_APPLET_CONFIG) return false;
+
+  try {
+    const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+      FIREBASE_APPLET_CONFIG.projectId
+    )}/databases/${encodeURIComponent(
+      FIREBASE_APPLET_CONFIG.firestoreDatabaseId
+    )}/documents/admins/${encodeURIComponent(user.uid)}`;
+
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+interface DetectedMediaType {
+  ext: string;
+  mimeType: string;
+}
+
+function detectMediaSignature(buf: Buffer, kind: 'image' | 'video'): DetectedMediaType | null {
+  if (buf.length < 12) return null;
+
+  if (kind === 'image') {
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      return { ext: '.jpg', mimeType: 'image/jpeg' };
+    }
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    ) {
+      return { ext: '.png', mimeType: 'image/png' };
+    }
+    // GIF87a / GIF89a
+    if (
+      buf[0] === 0x47 &&
+      buf[1] === 0x49 &&
+      buf[2] === 0x46 &&
+      buf[3] === 0x38 &&
+      (buf[4] === 0x37 || buf[4] === 0x39) &&
+      buf[5] === 0x61
+    ) {
+      return { ext: '.gif', mimeType: 'image/gif' };
+    }
+    // WebP: RIFF....WEBP
+    if (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return { ext: '.webp', mimeType: 'image/webp' };
+    }
+    return null;
+  }
+
+  // Video signatures
+  // MP4 / QuickTime MOV: ....ftyp
+  if (buf.subarray(4, 8).toString('ascii') === 'ftyp') {
+    const brand = buf.subarray(8, 12).toString('ascii');
+    if (brand === 'qt  ') {
+      return { ext: '.mov', mimeType: 'video/quicktime' };
+    }
+    return { ext: '.mp4', mimeType: 'video/mp4' };
+  }
+  // WebM / EBML: 1A 45 DF A3
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
+    return { ext: '.webm', mimeType: 'video/webm' };
+  }
+  // Ogg: OggS
+  if (buf.subarray(0, 4).toString('ascii') === 'OggS') {
+    return { ext: '.ogv', mimeType: 'video/ogg' };
+  }
+
+  return null;
+}
 
 const AASAN_CHAT_SYSTEM_INSTRUCTION = `You are the official AASAN BIMA EDUCATION Programme & Insurance Learning Advisor.
 
@@ -54,7 +282,124 @@ function getGeminiClient(): GoogleGenAI | null {
 }
 
 async function startServer() {
+  fs.mkdirSync(CMS_UPLOADS_DIR, { recursive: true });
+
   const app = express();
+
+  // Serve uploaded CMS images & videos in both dev and production with Range support
+  app.use(
+    '/uploads',
+    express.static(UPLOADS_ROOT, {
+      dotfiles: 'ignore',
+      index: false,
+      maxAge: '7d',
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Disposition', 'inline');
+      },
+    })
+  );
+
+  // Authenticated Admin Media Upload route (raw binary body scoped strictly to this route)
+  app.post(
+    '/api/admin/upload',
+    express.raw({ type: '*/*', limit: MAX_VIDEO_UPLOAD_BYTES }),
+    async (req: Request, res: Response) => {
+      try {
+        const authHeader = req.headers.authorization || '';
+        const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
+        const idToken = bearerMatch?.[1]?.trim();
+
+        if (!idToken) {
+          res.status(401).json({ error: 'Authentication required to upload files.' });
+          return;
+        }
+
+        const verifiedUser = await verifyFirebaseIdToken(idToken);
+        if (!verifiedUser) {
+          res.status(401).json({ error: 'Your admin session has expired. Please sign in again.' });
+          return;
+        }
+
+        const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, idToken);
+        if (!isAdmin) {
+          res.status(403).json({ error: 'Only authorized administrators can upload media files.' });
+          return;
+        }
+
+        const kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase();
+        if (kindHeader !== 'image' && kindHeader !== 'video') {
+          res.status(400).json({ error: 'Invalid upload kind. Expected image or video.' });
+          return;
+        }
+
+        const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+        if (buffer.length === 0) {
+          res.status(400).json({ error: 'Uploaded file is empty.' });
+          return;
+        }
+
+        const maxAllowedBytes =
+          kindHeader === 'image' ? MAX_IMAGE_UPLOAD_BYTES : MAX_VIDEO_UPLOAD_BYTES;
+        if (buffer.length > maxAllowedBytes) {
+          res.status(413).json({
+            error:
+              kindHeader === 'image'
+                ? 'Image exceeds the 10 MB size limit.'
+                : 'Video exceeds the 50 MB size limit.',
+          });
+          return;
+        }
+
+        const detected = detectMediaSignature(buffer, kindHeader);
+        if (!detected) {
+          res.status(415).json({
+            error:
+              kindHeader === 'image'
+                ? 'Unsupported image format. Please upload a JPG, PNG, WebP, or GIF file.'
+                : 'Unsupported video format. Please upload an MP4, WebM, MOV, or Ogg file.',
+          });
+          return;
+        }
+
+        const filename = `${kindHeader}-${crypto.randomUUID()}${detected.ext}`;
+        const resolvedPath = path.resolve(CMS_UPLOADS_DIR, filename);
+        if (!resolvedPath.startsWith(CMS_UPLOADS_DIR + path.sep)) {
+          res.status(400).json({ error: 'Invalid upload destination.' });
+          return;
+        }
+
+        await fs.promises.writeFile(resolvedPath, buffer);
+
+        res.status(201).json({
+          url: `/uploads/cms/${filename}`,
+          filename,
+          size: buffer.length,
+          mimeType: detected.mimeType,
+        });
+      } catch (err) {
+        console.error('Admin media upload error:', err);
+        res.status(500).json({ error: 'Unable to save the uploaded file right now.' });
+      }
+    }
+  );
+
+  app.use(
+    '/api/admin/upload',
+    (
+      err: { type?: string; status?: number },
+      _req: Request,
+      res: Response,
+      next: express.NextFunction
+    ) => {
+      if (err?.type === 'entity.too.large' || err?.status === 413) {
+        res.status(413).json({ error: 'File exceeds the maximum allowed upload size (50 MB).' });
+        return;
+      }
+      next(err);
+    }
+  );
+
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {

@@ -40,6 +40,7 @@ export type CmsSectionType =
   | 'contact-cards'
   | 'enquiry-form'
   | 'need-help'
+  | 'internship-modal'
   | 'legal-content'
   | 'custom-block';
 
