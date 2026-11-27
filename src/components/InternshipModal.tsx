@@ -106,6 +106,14 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
     typeof d.formDescription === 'string' && d.formDescription.trim()
       ? d.formDescription
       : DEFAULT_INTERNSHIP_MODAL_DATA.formDescription;
+  const brochurePdfUrl =
+    typeof d.brochurePdfUrl === 'string' && d.brochurePdfUrl.trim()
+      ? d.brochurePdfUrl.trim()
+      : DEFAULT_INTERNSHIP_MODAL_DATA.brochurePdfUrl;
+  const brochureDownloadLabel =
+    typeof d.brochureDownloadLabel === 'string' && d.brochureDownloadLabel.trim()
+      ? d.brochureDownloadLabel.trim()
+      : DEFAULT_INTERNSHIP_MODAL_DATA.brochureDownloadLabel;
 
   const configuredDelaySeconds =
     typeof d.autoOpenDelaySeconds === 'number' && !Number.isNaN(d.autoOpenDelaySeconds)
@@ -345,7 +353,14 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
               </div>
 
               <div className="pr-0 sm:pr-2">
-                <EnquiryFormFields idPrefix="modal" compact />
+                <EnquiryFormFields
+                  idPrefix="modal"
+                  compact
+                  downloadPdfUrl={brochurePdfUrl}
+                  downloadPdfFileName="AASAN_BIMA_EDU_Institutional_Profile_2026-27.pdf"
+                  downloadPdfLabel={brochureDownloadLabel}
+                  autoDownloadPdfOnSubmit
+                />
               </div>
             </div>
           </motion.div>

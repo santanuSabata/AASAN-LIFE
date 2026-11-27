@@ -20,6 +20,7 @@ type FieldKind =
   | 'select'
   | 'image-upload'
   | 'video-upload'
+  | 'pdf-upload'
   | 'string-list'
   | 'object-list';
 
@@ -70,8 +71,18 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'subjectsLabel', label: 'Domains Strip Heading', kind: 'text' },
     { key: 'subjects', label: 'Core Insurance Domains', kind: 'string-list' },
     { key: 'primaryCta', label: 'Primary Button Label', kind: 'text' },
-    { key: 'secondaryCta', label: 'Secondary Button Label', kind: 'text' },
-    { key: 'secondaryCtaTo', label: 'Secondary Button Destination', kind: 'route' },
+    { key: 'secondaryCta', label: 'Secondary Button Label (Download Brochure)', kind: 'text' },
+    {
+      key: 'brochurePdfUrl',
+      label: 'Download Brochure PDF (Browse PDF)',
+      kind: 'pdf-upload',
+      placeholder: '/assets/aistudio/...pdf or upload a PDF file (max 100 MB)',
+    },
+    {
+      key: 'secondaryCtaTo',
+      label: 'Fallback Page (Used if Brochure PDF is empty)',
+      kind: 'route',
+    },
     { key: 'accreditationLeft', label: 'Left Accreditation Text', kind: 'text' },
     { key: 'accreditationRight', label: 'Right Accreditation Text', kind: 'text' },
     { key: 'formEyebrow', label: 'Enquiry Card Eyebrow', kind: 'text' },
@@ -820,6 +831,18 @@ const SECTION_SCHEMAS: Record<CmsSectionType, FieldSpec[]> = {
     { key: 'formEyebrow', label: 'Form Top Eyebrow', kind: 'text' },
     { key: 'formTitle', label: 'Form Heading', kind: 'text' },
     { key: 'formDescription', label: 'Form Description', kind: 'textarea', rows: 2 },
+    {
+      key: 'brochurePdfUrl',
+      label: 'Downloadable Brochure PDF (Unlocked After Submit)',
+      kind: 'pdf-upload',
+      placeholder: '/assets/aistudio/...pdf or upload a PDF file',
+    },
+    {
+      key: 'brochureDownloadLabel',
+      label: 'PDF Download Button Label',
+      kind: 'text',
+      placeholder: 'Download Institutional Profile (PDF)',
+    },
   ],
 
   'legal-content': [
@@ -1215,6 +1238,17 @@ const FieldRenderer: React.FC<FieldRendererProps> = ({ spec, value, onChange }) 
         <MediaUploadField
           label={spec.label}
           kind="video"
+          value={typeof value === 'string' ? value : ''}
+          placeholder={spec.placeholder}
+          onChange={(nextUrl) => onChange(nextUrl)}
+        />
+      );
+
+    case 'pdf-upload':
+      return (
+        <MediaUploadField
+          label={spec.label}
+          kind="pdf"
           value={typeof value === 'string' ? value : ''}
           placeholder={spec.placeholder}
           onChange={(nextUrl) => onChange(nextUrl)}

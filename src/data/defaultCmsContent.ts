@@ -72,6 +72,8 @@ export const DEFAULT_INTERNSHIP_MODAL_DATA = {
   formTitle: 'Apply for the Insurance Internship Programme',
   formDescription:
     'Share your details below and our team will contact you with programme and enrolment information.',
+  brochurePdfUrl: '/assets/aistudio/Aasanbimaedu_Institutional_Profile_2026-27.pptx_29e9d5c9.pdf',
+  brochureDownloadLabel: 'Download Institutional Profile (PDF)',
 };
 
 export const DEFAULT_CMS_SETTINGS: CmsSettingsDoc = {
@@ -460,6 +462,7 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
           ],
           primaryCta: 'Book Free Demo Class',
           secondaryCta: 'Download Brochure',
+          brochurePdfUrl: DEFAULT_INTERNSHIP_MODAL_DATA.brochurePdfUrl,
           secondaryCtaTo: '/internship-program',
           accreditationLeft: 'ISO 9001:2015',
           accreditationRight: '100% Job Assistance',

@@ -16,6 +16,12 @@ const FIREBASE_CERTS_URL =
   'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_PDF_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
+const MAX_UPLOAD_BODY_BYTES = Math.max(
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_BYTES,
+  MAX_PDF_UPLOAD_BYTES
+);
 
 const UPLOADS_ROOT = path.resolve(__dirname, 'public', 'uploads');
 const CMS_UPLOADS_DIR = path.resolve(UPLOADS_ROOT, 'cms');
@@ -175,7 +181,25 @@ interface DetectedMediaType {
   mimeType: string;
 }
 
-function detectMediaSignature(buf: Buffer, kind: 'image' | 'video'): DetectedMediaType | null {
+function detectMediaSignature(
+  buf: Buffer,
+  kind: 'image' | 'video' | 'pdf'
+): DetectedMediaType | null {
+  if (kind === 'pdf') {
+    if (buf.length < 5) return null;
+    // PDF signature: %PDF- (25 50 44 46 2D)
+    if (
+      buf[0] === 0x25 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x44 &&
+      buf[3] === 0x46 &&
+      buf[4] === 0x2d
+    ) {
+      return { ext: '.pdf', mimeType: 'application/pdf' };
+    }
+    return null;
+  }
+
   if (buf.length < 12) return null;
 
   if (kind === 'image') {
@@ -293,18 +317,21 @@ async function startServer() {
       dotfiles: 'ignore',
       index: false,
       maxAge: '7d',
-      setHeaders: (res) => {
+      setHeaders: (res, filePath) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Content-Disposition', 'inline');
+        if (filePath.toLowerCase().endsWith('.pdf')) {
+          res.setHeader('Content-Disposition', 'attachment');
+        } else {
+          res.setHeader('Content-Disposition', 'inline');
+        }
       },
     })
   );
 
-  // Authenticated Admin Media Upload route (raw binary body scoped strictly to this route)
+  // Authenticated Admin Media Upload route (verify admin & kind before buffering up to 100 MB)
   app.post(
     '/api/admin/upload',
-    express.raw({ type: '*/*', limit: MAX_VIDEO_UPLOAD_BYTES }),
-    async (req: Request, res: Response) => {
+    async (req: Request, res: Response, next: express.NextFunction) => {
       try {
         const authHeader = req.headers.authorization || '';
         const bearerMatch = authHeader.match(/^Bearer\s+(.+)$/i);
@@ -328,10 +355,43 @@ async function startServer() {
         }
 
         const kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase();
-        if (kindHeader !== 'image' && kindHeader !== 'video') {
-          res.status(400).json({ error: 'Invalid upload kind. Expected image or video.' });
+        if (kindHeader !== 'image' && kindHeader !== 'video' && kindHeader !== 'pdf') {
+          res.status(400).json({ error: 'Invalid upload kind. Expected image, video, or pdf.' });
           return;
         }
+
+        const declaredLength = Number(req.headers['content-length']);
+        const maxAllowedBytes =
+          kindHeader === 'image'
+            ? MAX_IMAGE_UPLOAD_BYTES
+            : kindHeader === 'pdf'
+              ? MAX_PDF_UPLOAD_BYTES
+              : MAX_VIDEO_UPLOAD_BYTES;
+        if (Number.isFinite(declaredLength) && declaredLength > maxAllowedBytes) {
+          res.status(413).json({
+            error:
+              kindHeader === 'image'
+                ? 'Image exceeds the 10 MB size limit.'
+                : kindHeader === 'pdf'
+                  ? 'PDF exceeds the 100 MB size limit.'
+                  : 'Video exceeds the 50 MB size limit.',
+          });
+          return;
+        }
+
+        next();
+      } catch (err) {
+        console.error('Admin upload authentication error:', err);
+        res.status(500).json({ error: 'Unable to verify administrator session right now.' });
+      }
+    },
+    express.raw({ type: '*/*', limit: MAX_UPLOAD_BODY_BYTES }),
+    async (req: Request, res: Response) => {
+      try {
+        const kindHeader = String(req.headers['x-upload-kind'] || '').toLowerCase() as
+          | 'image'
+          | 'video'
+          | 'pdf';
 
         const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
         if (buffer.length === 0) {
@@ -340,13 +400,19 @@ async function startServer() {
         }
 
         const maxAllowedBytes =
-          kindHeader === 'image' ? MAX_IMAGE_UPLOAD_BYTES : MAX_VIDEO_UPLOAD_BYTES;
+          kindHeader === 'image'
+            ? MAX_IMAGE_UPLOAD_BYTES
+            : kindHeader === 'pdf'
+              ? MAX_PDF_UPLOAD_BYTES
+              : MAX_VIDEO_UPLOAD_BYTES;
         if (buffer.length > maxAllowedBytes) {
           res.status(413).json({
             error:
               kindHeader === 'image'
                 ? 'Image exceeds the 10 MB size limit.'
-                : 'Video exceeds the 50 MB size limit.',
+                : kindHeader === 'pdf'
+                  ? 'PDF exceeds the 100 MB size limit.'
+                  : 'Video exceeds the 50 MB size limit.',
           });
           return;
         }
@@ -357,7 +423,9 @@ async function startServer() {
             error:
               kindHeader === 'image'
                 ? 'Unsupported image format. Please upload a JPG, PNG, WebP, or GIF file.'
-                : 'Unsupported video format. Please upload an MP4, WebM, MOV, or Ogg file.',
+                : kindHeader === 'pdf'
+                  ? 'Unsupported document format. Please upload a valid PDF file.'
+                  : 'Unsupported video format. Please upload an MP4, WebM, MOV, or Ogg file.',
           });
           return;
         }
@@ -393,7 +461,7 @@ async function startServer() {
       next: express.NextFunction
     ) => {
       if (err?.type === 'entity.too.large' || err?.status === 413) {
-        res.status(413).json({ error: 'File exceeds the maximum allowed upload size (50 MB).' });
+        res.status(413).json({ error: 'File exceeds the maximum allowed upload size (100 MB).' });
         return;
       }
       next(err);

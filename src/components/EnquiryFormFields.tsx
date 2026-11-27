@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   Copy,
   Check,
+  Download,
+  FileText,
   Loader2,
   MessageCircle,
   Phone,
@@ -18,6 +20,7 @@ import {
   PreferredContactMethod,
   submitEnquiry,
 } from '../services/enquiryService';
+import { isSafeMediaUrl } from '../services/uploadService';
 import { submitEnquiryToGoogleSheet } from './HeroSection';
 
 interface FormErrors {
@@ -31,6 +34,10 @@ interface FormErrors {
 interface EnquiryFormFieldsProps {
   idPrefix: string;
   compact?: boolean;
+  downloadPdfUrl?: string;
+  downloadPdfFileName?: string;
+  downloadPdfLabel?: string;
+  autoDownloadPdfOnSubmit?: boolean;
 }
 
 const INITIAL_FORM: EnquiryPayload = {
@@ -61,9 +68,34 @@ function normalizeIndianMobile(raw: string): string {
   return digits;
 }
 
+function sanitizeDownloadFileName(raw?: string): string {
+  const cleaned = (raw || '')
+    .replace(/[/\\?%*:|"<>]/g, '_')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim();
+  if (!cleaned) return 'AASAN_BIMA_EDU_Institutional_Profile_2026-27.pdf';
+  return cleaned.toLowerCase().endsWith('.pdf') ? cleaned : `${cleaned}.pdf`;
+}
+
+function triggerFileDownload(url: string, fileName: string): void {
+  if (typeof document === 'undefined' || !isSafeMediaUrl(url)) return;
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.rel = 'noopener noreferrer';
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+}
+
 export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
   idPrefix,
   compact = false,
+  downloadPdfUrl,
+  downloadPdfFileName,
+  downloadPdfLabel = 'Download Institutional Profile (PDF)',
+  autoDownloadPdfOnSubmit = false,
 }) => {
   const [formData, setFormData] = useState<EnquiryPayload>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -71,6 +103,12 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submissionResult, setSubmissionResult] = useState<EnquirySubmissionResult | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const safePdfUrl =
+    typeof downloadPdfUrl === 'string' && isSafeMediaUrl(downloadPdfUrl.trim())
+      ? downloadPdfUrl.trim()
+      : null;
+  const safePdfFileName = sanitizeDownloadFileName(downloadPdfFileName);
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
@@ -157,6 +195,11 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
         ...result,
         mode: 'live-api',
       });
+
+      // 4. Automatically trigger brochure PDF download if configured for this form
+      if (safePdfUrl && autoDownloadPdfOnSubmit) {
+        triggerFileDownload(safePdfUrl, safePdfFileName);
+      }
     } catch (err) {
       setSubmitError(
         err instanceof Error
@@ -217,6 +260,37 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
                 configured) or copy it below.
               </p>
             </div>
+          </div>
+        )}
+
+        {safePdfUrl && (
+          <div className="rounded-xl bg-gradient-to-r from-[#0A2055] to-[#123278] text-white p-4 sm:p-5 border border-[#E4B052]/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[#E4B052]/20 border border-[#E4B052]/40 flex items-center justify-center shrink-0">
+                <FileText className="w-5 h-5 text-[#E4B052]" aria-hidden="true" />
+              </div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#E4B052]">
+                  Brochure Unlocked
+                </p>
+                <p className="text-sm font-semibold text-white mt-0.5">
+                  AASAN BIMA EDU Institutional Profile (2026–27)
+                </p>
+                <p className="text-xs text-white/75 mt-1">
+                  Your PDF download should begin automatically. Click below anytime to download it again.
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={safePdfUrl}
+              download={safePdfFileName}
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#E4B052] hover:bg-[#d69f3f] text-[#0A2055] text-sm font-bold transition-colors whitespace-nowrap shrink-0 shadow-xs"
+            >
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{downloadPdfLabel}</span>
+            </a>
           </div>
         )}
 
@@ -557,6 +631,13 @@ export const EnquiryFormFields: React.FC<EnquiryFormFieldsProps> = ({
           </>
         )}
       </button>
+
+      {safePdfUrl && (
+        <p className="flex items-center justify-center gap-1.5 text-xs font-medium text-[#0A2055]/75 text-center">
+          <FileText className="w-3.5 h-3.5 text-[#1455D9] shrink-0" aria-hidden="true" />
+          <span>Submit to unlock &amp; download the Institutional Profile (PDF)</span>
+        </p>
+      )}
     </form>
   );
 };

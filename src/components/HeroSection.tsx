@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import AasanBimaBanner from '../assets/images/AasanBimaHome.jpeg';
 import { isSafeMediaUrl } from '../services/uploadService';
+import { DEFAULT_INTERNSHIP_MODAL_DATA } from '../data/defaultCmsContent';
 import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Download,
   FileCheck2,
   Layers,
   Play,
@@ -102,6 +104,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal, data }) =
   const primaryCta = data?.primaryCta ?? 'Book Free Demo Class';
   const secondaryCta = data?.secondaryCta ?? 'Download Brochure';
   const secondaryCtaTo = (data?.secondaryCtaTo as AppRoutePath) || '/internship-program';
+  const rawBrochurePdfUrl =
+    data?.brochurePdfUrl === undefined
+      ? DEFAULT_INTERNSHIP_MODAL_DATA.brochurePdfUrl
+      : typeof data.brochurePdfUrl === 'string'
+        ? data.brochurePdfUrl.trim()
+        : '';
+  const safeBrochurePdfUrl = isSafeMediaUrl(rawBrochurePdfUrl) ? rawBrochurePdfUrl : null;
   const accreditationLeft = data?.accreditationLeft ?? 'ISO 9001:2015';
   const accreditationRight = data?.accreditationRight ?? '100% Job Assistance';
   const formEyebrow = data?.formEyebrow ?? 'AASAN BIMA EDUCATION · Online Training';
@@ -297,16 +306,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenModal, data }) =
 
                 <MagneticButton strength={0.15}>
                   <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                    <AppLink
-                      to={secondaryCtaTo}
-                      className="group/sec inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold text-[#0A2055] bg-white hover:bg-[#F5F8FC] border-2 border-[#0A2055]/15 hover:border-[#1455D9] rounded-xl transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
-                    >
-                      <span>{secondaryCta}</span>
-                      <ArrowRight
-                        className="w-4 h-4 text-[#1455D9] transition-transform duration-200 group-hover/sec:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </AppLink>
+                    {safeBrochurePdfUrl ? (
+                      <a
+                        href={safeBrochurePdfUrl}
+                        download="AASAN_BIMA_EDU_Institutional_Profile_2026-27.pdf"
+                        rel="noopener noreferrer"
+                        className="group/sec inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold text-[#0A2055] bg-white hover:bg-[#F5F8FC] border-2 border-[#0A2055]/15 hover:border-[#1455D9] rounded-xl transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
+                      >
+                        <Download
+                          className="w-4 h-4 text-[#1455D9] transition-transform duration-200 group-hover/sec:translate-y-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{secondaryCta}</span>
+                      </a>
+                    ) : (
+                      <AppLink
+                        to={secondaryCtaTo}
+                        className="group/sec inline-flex items-center justify-center gap-2 px-7 py-4 text-base font-bold text-[#0A2055] bg-white hover:bg-[#F5F8FC] border-2 border-[#0A2055]/15 hover:border-[#1455D9] rounded-xl transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1455D9]"
+                      >
+                        <span>{secondaryCta}</span>
+                        <ArrowRight
+                          className="w-4 h-4 text-[#1455D9] transition-transform duration-200 group-hover/sec:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </AppLink>
+                    )}
                   </motion.div>
                 </MagneticButton>
               </div>

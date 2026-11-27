@@ -1,6 +1,6 @@
 import { auth } from '../firebase';
 
-export type UploadMediaKind = 'image' | 'video';
+export type UploadMediaKind = 'image' | 'video' | 'pdf';
 
 export interface UploadMediaResult {
   url: string;
@@ -11,6 +11,7 @@ export interface UploadMediaResult {
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_PDF_BYTES = 100 * 1024 * 1024; // 100 MB
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 export const ACCEPTED_VIDEO_TYPES = [
@@ -19,9 +20,11 @@ export const ACCEPTED_VIDEO_TYPES = [
   'video/quicktime',
   'video/ogg',
 ];
+export const ACCEPTED_PDF_TYPES = ['application/pdf'];
 
 export const IMAGE_ACCEPT_ATTR = '.jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif';
 export const VIDEO_ACCEPT_ATTR = '.mp4,.webm,.mov,.ogv,video/mp4,video/webm,video/quicktime,video/ogg';
+export const PDF_ACCEPT_ATTR = '.pdf,application/pdf';
 
 export function isSafeMediaUrl(raw?: string | null): boolean {
   if (!raw || typeof raw !== 'string') return false;
@@ -49,7 +52,8 @@ export async function uploadAdminMediaFile(
   kind: UploadMediaKind,
   onProgress?: (percent: number) => void
 ): Promise<UploadMediaResult> {
-  const maxBytes = kind === 'image' ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
+  const maxBytes =
+    kind === 'image' ? MAX_IMAGE_BYTES : kind === 'pdf' ? MAX_PDF_BYTES : MAX_VIDEO_BYTES;
   if (file.size === 0) {
     throw new Error('The selected file is empty.');
   }
@@ -57,16 +61,25 @@ export async function uploadAdminMediaFile(
     throw new Error(
       kind === 'image'
         ? `Image must be smaller than 10 MB (selected file is ${formatFileSize(file.size)}).`
-        : `Video must be smaller than 50 MB (selected file is ${formatFileSize(file.size)}).`
+        : kind === 'pdf'
+          ? `PDF must be smaller than 100 MB (selected file is ${formatFileSize(file.size)}).`
+          : `Video must be smaller than 50 MB (selected file is ${formatFileSize(file.size)}).`
     );
   }
 
-  const allowedTypes = kind === 'image' ? ACCEPTED_IMAGE_TYPES : ACCEPTED_VIDEO_TYPES;
+  const allowedTypes =
+    kind === 'image'
+      ? ACCEPTED_IMAGE_TYPES
+      : kind === 'pdf'
+        ? ACCEPTED_PDF_TYPES
+        : ACCEPTED_VIDEO_TYPES;
   if (file.type && !allowedTypes.includes(file.type.toLowerCase())) {
     throw new Error(
       kind === 'image'
         ? 'Please select a JPG, PNG, WebP, or GIF image.'
-        : 'Please select an MP4, WebM, MOV, or Ogg video file.'
+        : kind === 'pdf'
+          ? 'Please select a valid PDF document (.pdf).'
+          : 'Please select an MP4, WebM, MOV, or Ogg video file.'
     );
   }
 

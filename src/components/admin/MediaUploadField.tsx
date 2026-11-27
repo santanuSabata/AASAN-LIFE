@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
+  FileText,
   Film,
   FolderOpen,
   Image as ImageIcon,
@@ -11,6 +13,7 @@ import {
 import toast from 'react-hot-toast';
 import {
   IMAGE_ACCEPT_ATTR,
+  PDF_ACCEPT_ATTR,
   VIDEO_ACCEPT_ATTR,
   isSafeMediaUrl,
   uploadAdminMediaFile,
@@ -73,7 +76,11 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
       });
       onChange(result.url);
       toast.success(
-        kind === 'image' ? 'Image uploaded successfully.' : 'Video uploaded successfully.'
+        kind === 'image'
+          ? 'Image uploaded successfully.'
+          : kind === 'pdf'
+            ? 'PDF uploaded successfully.'
+            : 'Video uploaded successfully.'
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to upload file.';
@@ -89,11 +96,18 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
     onChange('');
   };
 
-  const acceptAttr = kind === 'image' ? IMAGE_ACCEPT_ATTR : VIDEO_ACCEPT_ATTR;
+  const acceptAttr =
+    kind === 'image'
+      ? IMAGE_ACCEPT_ATTR
+      : kind === 'pdf'
+        ? PDF_ACCEPT_ATTR
+        : VIDEO_ACCEPT_ATTR;
   const formatHint =
     kind === 'image'
       ? 'Browse to upload JPG, PNG, WebP, or GIF (max 10 MB), or paste an image URL.'
-      : 'Browse to upload MP4, WebM, MOV, or Ogg (max 50 MB), or paste a YouTube / video URL.';
+      : kind === 'pdf'
+        ? 'Browse to upload a PDF brochure (max 100 MB), or paste a PDF file URL.'
+        : 'Browse to upload MP4, WebM, MOV, or Ogg (max 50 MB), or paste a YouTube / video URL.';
 
   return (
     <div className="space-y-2">
@@ -133,6 +147,13 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
                   onError={() => setPreviewFailed(true)}
                   className="w-full h-full object-cover object-top"
                 />
+              ) : kind === 'pdf' ? (
+                <div className="text-center px-2">
+                  <FileText className="w-6 h-6 text-[#1455D9] mx-auto mb-1" aria-hidden="true" />
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-[#0A2055]">
+                    PDF Ready
+                  </span>
+                </div>
               ) : isYouTubeUrl(trimmedValue) ? (
                 <div className="text-center px-2">
                   <Film className="w-5 h-5 text-[#1455D9] mx-auto mb-1" aria-hidden="true" />
@@ -154,6 +175,8 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
               <div className="text-center px-2 text-slate-400">
                 {kind === 'image' ? (
                   <ImageIcon className="w-5 h-5 mx-auto mb-0.5" aria-hidden="true" />
+                ) : kind === 'pdf' ? (
+                  <FileText className="w-5 h-5 mx-auto mb-0.5" aria-hidden="true" />
                 ) : (
                   <Film className="w-5 h-5 mx-auto mb-0.5" aria-hidden="true" />
                 )}
@@ -181,16 +204,32 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
                 ) : (
                   <>
                     <FolderOpen className="w-3.5 h-3.5 text-[#E4B052]" aria-hidden="true" />
-                    <span>Browse {kind === 'image' ? 'Image' : 'Video'}</span>
+                    <span>
+                      Browse {kind === 'image' ? 'Image' : kind === 'pdf' ? 'PDF' : 'Video'}
+                    </span>
                   </>
                 )}
               </button>
 
               {hasSafePreview && !isUploading && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Attached</span>
-                </span>
+                <>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Attached</span>
+                  </span>
+
+                  {kind === 'pdf' && (
+                    <a
+                      href={trimmedValue}
+                      download
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-[#0A2055] transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#1455D9]" aria-hidden="true" />
+                      <span>Download PDF</span>
+                    </a>
+                  )}
+                </>
               )}
             </div>
 
@@ -233,7 +272,9 @@ export const MediaUploadField: React.FC<MediaUploadFieldProps> = ({
             placeholder ||
             (kind === 'image'
               ? '/uploads/cms/... or https://...'
-              : '/uploads/cms/... or YouTube URL')
+              : kind === 'pdf'
+                ? '/uploads/cms/... or /assets/...pdf'
+                : '/uploads/cms/... or YouTube URL')
           }
           onChange={(e) => {
             setErrorMessage(null);
