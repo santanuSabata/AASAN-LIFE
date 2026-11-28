@@ -179,6 +179,99 @@ service cloud.firestore {
         && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidCmsMedia(data, mediaId) {
+      return data.keys().hasAll([
+          'mediaId',
+          'kind',
+          'mimeType',
+          'fileName',
+          'sizeBytes',
+          'chunkCount',
+          'isPublic',
+          'createdAt',
+          'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'mediaId',
+          'kind',
+          'mimeType',
+          'fileName',
+          'sizeBytes',
+          'chunkCount',
+          'isPublic',
+          'createdAt',
+          'createdBy'
+        ])
+        && isValidId(data.mediaId)
+        && data.mediaId.size() <= 64
+        && data.mediaId == mediaId
+        && data.kind is string
+        && data.kind.size() <= 16
+        && data.kind in ['image', 'video', 'pdf']
+        && data.mimeType is string
+        && data.mimeType.size() <= 100
+        && data.mimeType in [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/gif',
+          'video/mp4',
+          'video/webm',
+          'video/quicktime',
+          'video/ogg',
+          'application/pdf'
+        ]
+        && data.fileName is string
+        && data.fileName.size() >= 1
+        && data.fileName.size() <= 180
+        && data.sizeBytes is number
+        && data.sizeBytes >= 1
+        && data.sizeBytes <= 104857600
+        && data.chunkCount is number
+        && data.chunkCount >= 1
+        && data.chunkCount <= 200
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt == request.time
+        && data.createdBy is string
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdBy == request.auth.uid;
+    }
+
+    function isValidCmsMediaChunk(data, mediaId) {
+      return data.keys().hasAll([
+          'mediaId',
+          'chunkIndex',
+          'data',
+          'isPublic',
+          'createdAt',
+          'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'mediaId',
+          'chunkIndex',
+          'data',
+          'isPublic',
+          'createdAt',
+          'createdBy'
+        ])
+        && isValidId(data.mediaId)
+        && data.mediaId.size() <= 64
+        && data.mediaId == mediaId
+        && data.chunkIndex is number
+        && data.chunkIndex >= 0
+        && data.chunkIndex < 200
+        && data.data is string
+        && data.data.size() >= 1
+        && data.data.size() <= 750000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt == request.time
+        && data.createdBy is string
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdBy == request.auth.uid;
+    }
+
     // -------------------------------------------------------------------------
     // Collection: /cms_pages/{pageId}
     // -------------------------------------------------------------------------
@@ -251,6 +344,45 @@ service cloud.firestore {
       allow delete: if isVerifiedUser()
         && isValidSlugId(settingId)
         && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /cms_media/{mediaId} & /chunks/{chunkId}
+    // -------------------------------------------------------------------------
+    match /cms_media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if existing().isPublic == true;
+
+      allow create: if isVerifiedUser()
+        && isValidId(mediaId)
+        && isValidCmsMedia(incoming(), mediaId)
+        && isAdmin();
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(mediaId)
+        && isAdmin();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(mediaId) && isValidId(chunkId);
+        allow list: if existing().isPublic == true;
+
+        allow create: if isVerifiedUser()
+          && isValidId(mediaId)
+          && isValidId(chunkId)
+          && isValidCmsMediaChunk(incoming(), mediaId)
+          && exists(/databases/$(database)/documents/cms_media/$(mediaId))
+          && get(/databases/$(database)/documents/cms_media/$(mediaId)).data.createdBy == request.auth.uid
+          && isAdmin();
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(mediaId)
+          && isValidId(chunkId)
+          && isAdmin();
+      }
     }
 
     // -------------------------------------------------------------------------

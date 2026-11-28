@@ -7,6 +7,7 @@ import { EASE_PREMIUM } from './motion/MotionPrimitives';
 import { useCms } from '../context/CmsContext';
 import { DEFAULT_INTERNSHIP_MODAL_DATA } from '../data/defaultCmsContent';
 import { isSafeMediaUrl } from '../services/uploadService';
+import { useResolvedMediaUrl } from '../services/firestoreMediaService';
 import type { EnquiryPayload } from '../services/enquiryService';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -90,10 +91,11 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
   const isEnabled = modalSection ? modalSection.visible !== false : true;
   const d = (modalSection?.data ?? {}) as Record<string, any>;
 
-  const promoImageUrl =
+  const rawPromoImageUrl =
     typeof d.promoImageUrl === 'string' && d.promoImageUrl.trim()
       ? d.promoImageUrl.trim()
       : DEFAULT_INTERNSHIP_MODAL_DATA.promoImageUrl;
+  const { resolvedUrl: promoImageUrl } = useResolvedMediaUrl(rawPromoImageUrl);
   const promoImageAlt =
     typeof d.promoImageAlt === 'string' && d.promoImageAlt.trim()
       ? d.promoImageAlt
@@ -154,10 +156,11 @@ export const InternshipModal: React.FC<InternshipModalProps> = ({
     typeof d.formDescription === 'string' && d.formDescription.trim()
       ? d.formDescription
       : DEFAULT_INTERNSHIP_MODAL_DATA.formDescription;
-  const brochurePdfUrl =
+  const rawBrochurePdfUrl =
     typeof d.brochurePdfUrl === 'string' && d.brochurePdfUrl.trim()
       ? d.brochurePdfUrl.trim()
       : DEFAULT_INTERNSHIP_MODAL_DATA.brochurePdfUrl;
+  const { resolvedUrl: brochurePdfUrl } = useResolvedMediaUrl(rawBrochurePdfUrl);
   const brochureDownloadLabel =
     typeof d.brochureDownloadLabel === 'string' && d.brochureDownloadLabel.trim()
       ? d.brochureDownloadLabel.trim()

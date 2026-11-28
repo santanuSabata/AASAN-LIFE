@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { AppLink, type AppRoutePath } from '../context/RouterContext';
 import { useCms } from '../context/CmsContext';
+import { useResolvedCmsValue } from '../services/firestoreMediaService';
 import type { CmsPageId, CmsSection } from '../types/cms';
 import { PageMeta } from './PageMeta';
 import { PageHeader } from './PageHeader';
@@ -963,13 +964,15 @@ export const DynamicPageRenderer: React.FC<DynamicPageRendererProps> = ({
     };
   }, [activeArticle]);
 
-  const visibleSections = useMemo(
+  const rawVisibleSections = useMemo(
     () =>
       [...page.sections]
         .sort((a, b) => a.order - b.order)
         .filter((s) => s.visible !== false),
     [page.sections]
   );
+
+  const visibleSections = useResolvedCmsValue(rawVisibleSections);
 
   // Pull articles list from the page's blog-articles section so blog-featured can highlight the featured post
   const pageArticles = useMemo<BlogArticleItem[]>(() => {

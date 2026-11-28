@@ -215,6 +215,113 @@
         "createdAt",
         "createdBy"
       ]
+    },
+    "CmsMediaAsset": {
+      "title": "CMS Uploaded Media Metadata",
+      "description": "Metadata manifest for an admin-uploaded image, video, or PDF stored in chunked Firestore documents so assets persist across static and cloud deployments.",
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier matching the Firestore document ID."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video", "pdf"],
+          "description": "Media category."
+        },
+        "mimeType": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Verified MIME type matching file magic bytes."
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Sanitized original filename."
+        },
+        "sizeBytes": {
+          "type": "number",
+          "description": "Total byte length of the stored file."
+        },
+        "chunkCount": {
+          "type": "number",
+          "description": "Total number of base64 chunks in the chunks subcollection (1..200)."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit publication flag enabling public read access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when uploaded."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the uploading administrator."
+        }
+      },
+      "required": [
+        "mediaId",
+        "kind",
+        "mimeType",
+        "fileName",
+        "sizeBytes",
+        "chunkCount",
+        "isPublic",
+        "createdAt",
+        "createdBy"
+      ]
+    },
+    "CmsMediaChunk": {
+      "title": "CMS Uploaded Media Binary Chunk",
+      "description": "Base64-encoded chunk (<= 750 KB) belonging to a parent CmsMediaAsset document.",
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent CmsMediaAsset document ID."
+        },
+        "chunkIndex": {
+          "type": "number",
+          "description": "Zero-based sequential chunk index (0..199)."
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 750000,
+          "description": "Base64 payload segment strictly under Firestore 1 MB document limit."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit publication flag enabling public read access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when chunk was written."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the uploading administrator."
+        }
+      },
+      "required": [
+        "mediaId",
+        "chunkIndex",
+        "data",
+        "isPublic",
+        "createdAt",
+        "createdBy"
+      ]
     }
   },
   "firestore": {
@@ -229,6 +336,14 @@
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
       "description": "Strictly isolated RBAC collection storing authorized administrator records."
+    },
+    "/cms_media/{mediaId}": {
+      "schema": { "$ref": "#/entities/CmsMediaAsset" },
+      "description": "Publicly readable, admin-only immutable metadata manifests for uploaded CMS media files."
+    },
+    "/cms_media/{mediaId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/CmsMediaChunk" },
+      "description": "Publicly readable, admin-only immutable base64 binary chunks linked to parent cms_media documents."
     }
   }
 }

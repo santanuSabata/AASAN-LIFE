@@ -35,3 +35,6 @@
 | 10 | Unbounded Array Exhaustion | `/cms_pages/home` | Admin sends `sections` array with 35 items (>30 limit) | `PERMISSION_DENIED` |
 | 11 | PII Blanket Read on `/admins` | `/admins/otherAdminUid` | Non-admin authenticated user attempts `get` or `list` on `/admins` | `PERMISSION_DENIED` |
 | 12 | Immutable Field Mutation | `/cms_pages/home` | Admin attempts to mutate `pageId` from `"home"` to `"about-us"` during update | `PERMISSION_DENIED` |
+| 13 | Unauthorized Media Upload | `/cms_media/img_evil` | Non-admin user attempts to upload a media manifest or chunk | `PERMISSION_DENIED` |
+| 14 | Orphaned Media Chunk Write | `/cms_media/missing_parent/chunks/chunk_0` | Admin attempts to write a media chunk without an existing parent `/cms_media/missing_parent` document | `PERMISSION_DENIED` |
+| 15 | Disallowed MIME Type or Oversized Chunk | `/cms_media/img_xss` | Admin sends `mimeType: "text/html"` or chunk `data` > 750,000 chars | `PERMISSION_DENIED` |

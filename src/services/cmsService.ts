@@ -5,6 +5,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
+import { unresolveCmsMediaUrl } from './firestoreMediaService';
 import {
   CMS_CONSTRAINTS,
   type CmsPageDoc,
@@ -30,7 +31,10 @@ function sanitizeSlug(value: string, maxLen: number): string {
 
 function sanitizePlainValue(val: unknown): unknown {
   if (val === null || val === undefined) return '';
-  if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+  if (typeof val === 'string') {
+    return unresolveCmsMediaUrl(val);
+  }
+  if (typeof val === 'number' || typeof val === 'boolean') {
     return val;
   }
   if (Array.isArray(val)) {
