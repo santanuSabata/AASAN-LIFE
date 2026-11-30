@@ -1,6 +1,7 @@
 import { COMPANY_CONFIG, KEY_METRICS, PARTICIPANT_STORIES } from '../config/company';
 import { DEFAULT_TEAM_MEMBERS } from '../components/TeamMemberSection';
 import { DEFAULT_FAQ_ITEMS } from '../components/FAQSection';
+import { DEFAULT_PAYMENT_PLANS_DATA } from '../components/PaymentPlansSection';
 import type { CmsPageDoc, CmsPageId, CmsSettingsDoc } from '../types/cms';
 import aboutBannerImg from '../assets/images/AasanAboutimage.jpeg';
 import internshipBannerImg from '../assets/images/internship_banner.jpeg';
@@ -1687,6 +1688,59 @@ export const DEFAULT_CMS_PAGES: Record<CmsPageId, CmsPageDoc> = {
             },
           ],
         },
+      },
+    ],
+  },
+
+  payment: {
+    pageId: 'payment',
+    title: 'Programme Fee Structure & Payment | AASAN BIMA EDUCATION',
+    metaDescription:
+      'Review the AASAN BIMA EDUCATION internship programme fee structure (Foundation 2 Months, Professional 3 Months, Advanced 6 Months) and pay securely via Razorpay.',
+    metaKeywords:
+      'AASAN BIMA EDUCATION Fee Payment, Internship Programme Fees, Razorpay Payment, OJT Stipend Internship',
+    isPublic: true,
+    sections: [
+      {
+        id: 'page-header',
+        type: 'page-header',
+        label: 'Page Header Banner',
+        visible: true,
+        order: 0,
+        data: {
+          eyebrow: 'Internship Admissions & Fee Payment',
+          title: 'Programme Fee Structure',
+          description:
+            'One-time programme fee inclusive of live classes, session recordings, weekly 1:1 mentorship, assessments, and compulsory internship (with ₹100/day OJT stipend).',
+          breadcrumbLabel: 'Fee Payment',
+          ctaLabel: 'Have Questions? Contact Us',
+          ctaTo: '/contact-us',
+          imageUrl: '',
+          imageAlt: '',
+          imagePosition: 'left',
+          showQuickForm: false,
+          stats: [
+            { value: '3 Tracks', label: '2, 3 & 6 Months' },
+            { value: '₹100/day', label: 'OJT Internship Stipend' },
+            { value: 'Razorpay', label: 'Verified Secure Checkout' },
+          ],
+        },
+      },
+      {
+        id: 'payment-plans',
+        type: 'payment-plans',
+        label: 'Programme Fee Structure & Razorpay',
+        visible: true,
+        order: 1,
+        data: structuredClone(DEFAULT_PAYMENT_PLANS_DATA) as unknown as Record<string, unknown>,
+      },
+      {
+        id: 'need-help',
+        type: 'need-help',
+        label: 'Need Help? (3-Step Callback Form)',
+        visible: true,
+        order: 2,
+        data: structuredClone(DEFAULT_NEED_HELP_DATA),
       },
     ],
   },

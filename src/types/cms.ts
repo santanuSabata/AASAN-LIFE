@@ -6,6 +6,7 @@ export type CmsPageId =
   | 'internship-program'
   | 'what-you-learn'
   | 'benefits'
+  | 'payment'
   | 'blog'
   | 'faq'
   | 'contact-us'
@@ -41,6 +42,7 @@ export type CmsSectionType =
   | 'enquiry-form'
   | 'need-help'
   | 'internship-modal'
+  | 'payment-plans'
   | 'legal-content'
   | 'custom-block';
 
@@ -116,6 +118,7 @@ export const PAGE_REGISTRY: PageRegistryEntry[] = [
     group: 'Core Pages',
   },
   { pageId: 'benefits', route: '/benefits', label: 'Benefits', group: 'Core Pages' },
+  { pageId: 'payment', route: '/payment', label: 'Fee Payment', group: 'Core Pages' },
   { pageId: 'contact-us', route: '/contact-us', label: 'Contact Us', group: 'Core Pages' },
   { pageId: 'blog', route: '/blog', label: 'Blog', group: 'Resources' },
   { pageId: 'faq', route: '/faq', label: 'FAQ', group: 'Resources' },

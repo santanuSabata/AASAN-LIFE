@@ -17,6 +17,7 @@ import { AboutPage } from './pages/AboutPage';
 import { InternshipPage } from './pages/InternshipPage';
 import { WhatYouLearnPage } from './pages/WhatYouLearnPage';
 import { BenefitsPage } from './pages/BenefitsPage';
+import { PaymentPage } from './pages/PaymentPage';
 import { BlogPage } from './pages/BlogPage';
 import { FaqPage } from './pages/FaqPage';
 import { ContactPage } from './pages/ContactPage';
@@ -76,6 +77,8 @@ export default function App() {
         return <WhatYouLearnPage onOpenModal={handleOpenInternshipModal} />;
       case '/benefits':
         return <BenefitsPage onOpenModal={handleOpenInternshipModal} />;
+      case '/payment':
+        return <PaymentPage onOpenModal={handleOpenInternshipModal} />;
       case '/blog':
         return <BlogPage onOpenModal={handleOpenInternshipModal} />;
       case '/faq':

@@ -75,6 +75,7 @@ export interface NavItem {
     | '/internship-program'
     | '/what-you-learn'
     | '/benefits'
+    | '/payment'
     | '/contact-us'
     | '/blog';
 }
@@ -85,6 +86,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Internship Program', href: '/internship-program' },
   { label: 'What You Learn', href: '/what-you-learn' },
   { label: 'Benefits', href: '/benefits' },
+  { label: 'Fee Payment', href: '/payment' },
   { label: 'Contact Us', href: '/contact-us' },
   { label: 'Blog', href: '/blog' },
 ];

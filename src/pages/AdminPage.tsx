@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  CreditCard,
   ExternalLink,
   Eye,
   EyeOff,
@@ -32,6 +33,7 @@ import { useCms } from '../context/CmsContext';
 import { AppLink } from '../context/RouterContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { SectionEditorForm } from '../components/admin/SectionEditorForm';
+import { DEFAULT_PAYMENT_PLANS_DATA } from '../components/PaymentPlansSection';
 import { DEFAULT_NEED_HELP_DATA } from '../data/defaultCmsContent';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
 import {
@@ -243,6 +245,26 @@ export const AdminPage: React.FC = () => {
     setSelectedSectionId(newId);
     setAddSectionMenuOpen(false);
     toast.success('Need Help section added. Remember to Save & Publish.');
+  };
+
+  const handleAddPaymentPlansSection = () => {
+    if (draftPage.sections.length >= CMS_CONSTRAINTS.maxSections) {
+      toast.error(`Maximum of ${CMS_CONSTRAINTS.maxSections} sections reached on this page.`);
+      return;
+    }
+    const newId = `payment-plans-${Date.now().toString(36)}`;
+    const newSection: CmsSection = {
+      id: newId,
+      type: 'payment-plans',
+      label: 'Programme Fee Structure & Razorpay',
+      visible: true,
+      order: draftPage.sections.length,
+      data: structuredClone(DEFAULT_PAYMENT_PLANS_DATA) as unknown as Record<string, unknown>,
+    };
+    updateSections((list) => [...list, newSection]);
+    setSelectedSectionId(newId);
+    setAddSectionMenuOpen(false);
+    toast.success('Fee Payment section added. Remember to Save & Publish.');
   };
 
   const handleDeleteCustomSection = (sectionId: string) => {
@@ -586,6 +608,30 @@ export const AdminPage: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => selectPageView('payment', 'payment-plans')}
+            className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+              activeView.kind === 'page' &&
+              activeView.pageId === 'payment' &&
+              selectedSection?.type === 'payment-plans'
+                ? 'bg-[#0A2055] text-white font-semibold'
+                : 'text-slate-700 hover:bg-slate-100 font-medium'
+            }`}
+          >
+            <CreditCard
+              className={`w-4 h-4 shrink-0 ${
+                activeView.kind === 'page' &&
+                activeView.pageId === 'payment' &&
+                selectedSection?.type === 'payment-plans'
+                  ? 'text-[#E4B052]'
+                  : 'text-slate-400'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="truncate">Fee Payment &amp; Razorpay</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setActiveView({ kind: 'settings' });
               setSidebarOpen(false);
@@ -894,7 +940,17 @@ export const AdminPage: React.FC = () => {
                       </button>
 
                       {addSectionMenuOpen && (
-                        <div className="absolute right-0 top-full mt-1.5 w-56 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-30">
+                        <div className="absolute right-0 top-full mt-1.5 w-60 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 z-30">
+                          <button
+                            type="button"
+                            onClick={handleAddPaymentPlansSection}
+                            className="w-full px-3.5 py-2 text-left text-xs font-semibold text-[#0A2055] hover:bg-[#F0F5FF] hover:text-[#1455D9] transition-colors cursor-pointer"
+                          >
+                            Fee Structure &amp; Razorpay
+                            <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
+                              Internship fee plans &amp; checkout links
+                            </span>
+                          </button>
                           <button
                             type="button"
                             onClick={handleAddNeedHelpSection}

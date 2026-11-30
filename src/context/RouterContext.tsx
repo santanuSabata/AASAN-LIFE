@@ -6,6 +6,7 @@ export type AppRoutePath =
   | '/internship-program'
   | '/what-you-learn'
   | '/benefits'
+  | '/payment'
   | '/blog'
   | '/faq'
   | '/contact-us'
@@ -45,6 +46,11 @@ export const ROUTES: Record<AppRoutePath, RouteMeta> = {
     path: '/benefits',
     label: 'Benefits',
     title: 'Benefits | AASAN BIMA EDUCATION',
+  },
+  '/payment': {
+    path: '/payment',
+    label: 'Fee Payment',
+    title: 'Programme Fee Structure & Payment | AASAN BIMA EDUCATION',
   },
   '/contact-us': {
     path: '/contact-us',
