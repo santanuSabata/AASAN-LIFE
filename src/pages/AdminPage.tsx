@@ -20,6 +20,8 @@ import {
   Menu,
   PanelTop,
   Plus,
+  ReceiptText,
+  RefreshCw,
   RotateCcw,
   Save,
   Settings,
@@ -33,7 +35,11 @@ import { useCms } from '../context/CmsContext';
 import { AppLink } from '../context/RouterContext';
 import { BrandLogo } from '../components/BrandLogo';
 import { SectionEditorForm } from '../components/admin/SectionEditorForm';
-import { DEFAULT_PAYMENT_PLANS_DATA } from '../components/PaymentPlansSection';
+import { PaymentHistoryPanel } from '../components/admin/PaymentHistoryPanel';
+import {
+  DEFAULT_PAYMENT_PLANS_DATA,
+  type PaymentPlanItem,
+} from '../components/PaymentPlansSection';
 import { DEFAULT_NEED_HELP_DATA } from '../data/defaultCmsContent';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../firebase';
 import {
@@ -47,6 +53,7 @@ import {
 
 type AdminView =
   | { kind: 'page'; pageId: CmsPageId }
+  | { kind: 'payments' }
   | { kind: 'settings' }
   | { kind: 'admins' };
 
@@ -99,6 +106,11 @@ export const AdminPage: React.FC = () => {
   // Auth action state
   const [signingIn, setSigningIn] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
+
+  // Payment History view controls
+  const [paymentCount, setPaymentCount] = useState<number | null>(null);
+  const [paymentRecordTrigger, setPaymentRecordTrigger] = useState(0);
+  const [paymentSyncTrigger, setPaymentSyncTrigger] = useState(0);
 
   // Sync draftPage when live page changes and user hasn't made local edits
   useEffect(() => {
@@ -380,6 +392,15 @@ export const AdminPage: React.FC = () => {
     }));
   }, []);
 
+  const configuredPaymentPlans = useMemo<PaymentPlanItem[]>(() => {
+    const paymentPage = pages.payment;
+    const planSection = paymentPage?.sections.find((s) => s.type === 'payment-plans');
+    const plans = planSection?.data?.plans;
+    return Array.isArray(plans) && plans.length > 0
+      ? (plans as PaymentPlanItem[])
+      : DEFAULT_PAYMENT_PLANS_DATA.plans;
+  }, [pages]);
+
   /* ── 1. Auth Loading Gate ── */
   if (!authReady) {
     return (
@@ -633,6 +654,38 @@ export const AdminPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
+              setActiveView({ kind: 'payments' });
+              setSidebarOpen(false);
+            }}
+            className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm transition-colors cursor-pointer ${
+              activeView.kind === 'payments'
+                ? 'bg-[#0A2055] text-white font-semibold'
+                : 'text-slate-700 hover:bg-slate-100 font-medium'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <ReceiptText
+                className={`w-4 h-4 shrink-0 ${
+                  activeView.kind === 'payments' ? 'text-[#E4B052]' : 'text-slate-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">Payment History</span>
+            </span>
+            {paymentCount !== null && (
+              <span
+                className={`text-[11px] font-semibold tabular-nums shrink-0 ${
+                  activeView.kind === 'payments' ? 'text-white/80' : 'text-slate-400'
+                }`}
+              >
+                {paymentCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setActiveView({ kind: 'settings' });
               setSidebarOpen(false);
             }}
@@ -761,6 +814,8 @@ export const AdminPage: React.FC = () => {
                     </span>
                   )}
                 </>
+              ) : activeView.kind === 'payments' ? (
+                <h1 className="font-bold text-[#0A2055] truncate">Payment History</h1>
               ) : activeView.kind === 'settings' ? (
                 <>
                   <h1 className="font-bold text-[#0A2055] truncate">Global Site Settings</h1>
@@ -777,6 +832,27 @@ export const AdminPage: React.FC = () => {
           </div>
 
           {/* Right Action Controls */}
+          {activeView.kind === 'payments' && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPaymentSyncTrigger((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-[#0A2055] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[#1455D9]" aria-hidden="true" />
+                <span className="hidden sm:inline">Sync Razorpay</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentRecordTrigger((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1455D9] hover:bg-[#0A2055] text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Record Payment</span>
+              </button>
+            </div>
+          )}
+
           {activeView.kind === 'page' && activeRegistryEntry && (
             <div className="flex items-center gap-2 shrink-0">
               <AppLink
@@ -1156,6 +1232,18 @@ export const AdminPage: React.FC = () => {
                 )}
               </div>
             </div>
+          )}
+
+          {/* ── VIEW P: RAZORPAY PAYMENT HISTORY ── */}
+          {activeView.kind === 'payments' && (
+            <PaymentHistoryPanel
+              adminUid={user.uid}
+              isBootstrappedAdmin={isBootstrappedAdmin}
+              configuredPlans={configuredPaymentPlans}
+              onCountChange={setPaymentCount}
+              openRecordTrigger={paymentRecordTrigger}
+              syncTrigger={paymentSyncTrigger}
+            />
           )}
 
           {/* ── VIEW B: GLOBAL SITE SETTINGS ── */}

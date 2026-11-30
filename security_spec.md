@@ -38,3 +38,7 @@
 | 13 | Unauthorized Media Upload | `/cms_media/img_evil` | Non-admin user attempts to upload a media manifest or chunk | `PERMISSION_DENIED` |
 | 14 | Orphaned Media Chunk Write | `/cms_media/missing_parent/chunks/chunk_0` | Admin attempts to write a media chunk without an existing parent `/cms_media/missing_parent` document | `PERMISSION_DENIED` |
 | 15 | Disallowed MIME Type or Oversized Chunk | `/cms_media/img_xss` | Admin sends `mimeType: "text/html"` or chunk `data` > 750,000 chars | `PERMISSION_DENIED` |
+| 16 | Student PII Blanket Read on `/payment_transactions` | `/payment_transactions/pay_abc123` | Unauthenticated or non-admin user attempts `get` or `list` on `/payment_transactions` | `PERMISSION_DENIED` |
+| 17 | Unauthorized Payment Forgery | `/payment_transactions/pay_fake001` | Regular user attempts to create a fake `captured` transaction in `/payment_transactions` | `PERMISSION_DENIED` |
+| 18 | Invalid Payment Status or Financial Tampering | `/payment_transactions/pay_abc123` | Admin attempts to write `status: "failed"`, negative `amountInr`, or mutate `amountInr`/`razorpayPaymentId` on update | `PERMISSION_DENIED` |
+

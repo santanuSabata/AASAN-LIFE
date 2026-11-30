@@ -272,6 +272,102 @@ service cloud.firestore {
         && data.createdBy == request.auth.uid;
     }
 
+    function isValidPaymentTransaction(data, transactionId) {
+      return data.keys().hasAll([
+          'transactionId',
+          'razorpayPaymentId',
+          'razorpayOrderId',
+          'status',
+          'studentName',
+          'studentEmail',
+          'studentPhone',
+          'studentCollege',
+          'graduationYear',
+          'programId',
+          'programName',
+          'programDuration',
+          'amountInr',
+          'currency',
+          'paymentMethod',
+          'paidAt',
+          'source',
+          'notes',
+          'createdAt',
+          'createdBy'
+        ])
+        && data.keys().hasOnly([
+          'transactionId',
+          'razorpayPaymentId',
+          'razorpayOrderId',
+          'status',
+          'studentName',
+          'studentEmail',
+          'studentPhone',
+          'studentCollege',
+          'graduationYear',
+          'programId',
+          'programName',
+          'programDuration',
+          'amountInr',
+          'currency',
+          'paymentMethod',
+          'paidAt',
+          'source',
+          'notes',
+          'createdAt',
+          'createdBy'
+        ])
+        && isValidId(data.transactionId)
+        && data.transactionId.size() <= 64
+        && data.transactionId == transactionId
+        && data.razorpayPaymentId is string
+        && data.razorpayPaymentId.size() >= 4
+        && data.razorpayPaymentId.size() <= 64
+        && data.razorpayPaymentId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.razorpayOrderId is string
+        && data.razorpayOrderId.size() <= 64
+        && data.status is string
+        && data.status == 'captured'
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 120
+        && data.studentEmail is string
+        && data.studentEmail.size() <= 200
+        && data.studentPhone is string
+        && data.studentPhone.size() <= 30
+        && data.studentCollege is string
+        && data.studentCollege.size() <= 160
+        && data.graduationYear is string
+        && data.graduationYear.size() <= 16
+        && isValidSlugId(data.programId)
+        && data.programName is string
+        && data.programName.size() >= 1
+        && data.programName.size() <= 120
+        && data.programDuration is string
+        && data.programDuration.size() <= 40
+        && data.amountInr is number
+        && data.amountInr > 0
+        && data.amountInr <= 10000000
+        && data.currency is string
+        && data.currency.size() >= 3
+        && data.currency.size() <= 8
+        && data.paymentMethod is string
+        && data.paymentMethod.size() >= 1
+        && data.paymentMethod.size() <= 40
+        && data.paidAt is string
+        && data.paidAt.size() >= 8
+        && data.paidAt.size() <= 40
+        && data.source is string
+        && data.source.size() <= 32
+        && data.source in ['razorpay_api', 'admin_recorded']
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.createdBy is string
+        && data.createdBy.size() <= 128
+        && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
     // -------------------------------------------------------------------------
     // Collection: /cms_pages/{pageId}
     // -------------------------------------------------------------------------
@@ -414,6 +510,56 @@ service cloud.firestore {
 
       allow delete: if isVerifiedUser()
         && isValidId(uid)
+        && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /payment_transactions/{transactionId} (Admin-Only PII Ledger)
+    // -------------------------------------------------------------------------
+    match /payment_transactions/{transactionId} {
+      allow get: if isVerifiedUser()
+        && isValidId(transactionId)
+        && isAdmin();
+
+      allow list: if isVerifiedUser()
+        && existing().status == 'captured'
+        && (
+          isBootstrappedAdmin()
+          || existing().createdBy == request.auth.uid
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(transactionId)
+        && isValidPaymentTransaction(incoming(), transactionId)
+        && incoming().createdAt == request.time
+        && incoming().createdBy == request.auth.uid
+        && isAdmin();
+
+      allow update: if isVerifiedUser()
+        && isValidId(transactionId)
+        && isValidPaymentTransaction(incoming(), transactionId)
+        && incoming().transactionId == existing().transactionId
+        && incoming().razorpayPaymentId == existing().razorpayPaymentId
+        && incoming().status == existing().status
+        && incoming().amountInr == existing().amountInr
+        && incoming().currency == existing().currency
+        && incoming().createdAt == existing().createdAt
+        && incoming().createdBy == existing().createdBy
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'studentName',
+          'studentEmail',
+          'studentPhone',
+          'studentCollege',
+          'graduationYear',
+          'programId',
+          'programName',
+          'programDuration',
+          'notes'
+        ])
+        && isAdmin();
+
+      allow delete: if isVerifiedUser()
+        && isValidId(transactionId)
         && isAdmin();
     }
   }

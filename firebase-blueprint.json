@@ -322,6 +322,138 @@
         "createdAt",
         "createdBy"
       ]
+    },
+    "PaymentTransaction": {
+      "title": "Successful Razorpay Payment Transaction",
+      "description": "Verified successful (captured) Razorpay internship fee transaction containing student contact PII, chosen programme details, and Razorpay reference IDs. Strictly admin-isolated.",
+      "type": "object",
+      "properties": {
+        "transactionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID matching the Firestore path variable."
+        },
+        "razorpayPaymentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Official Razorpay payment identifier (e.g. pay_...)."
+        },
+        "razorpayOrderId": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional Razorpay order identifier (order_...) when applicable."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["captured"],
+          "description": "Immutable terminal payment state restricted to successful captured transactions."
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Full name of the enrolled internship student."
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Email address of the student."
+        },
+        "studentPhone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Phone number of the student."
+        },
+        "studentCollege": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional college or university name."
+        },
+        "graduationYear": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional graduation year."
+        },
+        "programId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Slug identifier of the chosen internship programme track."
+        },
+        "programName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the chosen programme (e.g. FOUNDATION, PROFESSIONAL, ADVANCED)."
+        },
+        "programDuration": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Duration label of the chosen programme (e.g. 2 MONTHS, 3 MONTHS, 6 MONTHS)."
+        },
+        "amountInr": {
+          "type": "number",
+          "description": "Total captured payment amount in INR."
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "ISO currency code (default INR)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Razorpay payment method (upi, card, netbanking, wallet, emi, other)."
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp when the Razorpay payment was captured."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["razorpay_api", "admin_recorded"],
+          "description": "Origin of the verified transaction record."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional administrative remarks or receipt notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server timestamp when stored in Firestore."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Immutable Firebase Auth UID of the administrator who recorded or synced the transaction."
+        }
+      },
+      "required": [
+        "transactionId",
+        "razorpayPaymentId",
+        "razorpayOrderId",
+        "status",
+        "studentName",
+        "studentEmail",
+        "studentPhone",
+        "studentCollege",
+        "graduationYear",
+        "programId",
+        "programName",
+        "programDuration",
+        "amountInr",
+        "currency",
+        "paymentMethod",
+        "paidAt",
+        "source",
+        "notes",
+        "createdAt",
+        "createdBy"
+      ]
     }
   },
   "firestore": {
@@ -344,6 +476,10 @@
     "/cms_media/{mediaId}/chunks/{chunkId}": {
       "schema": { "$ref": "#/entities/CmsMediaChunk" },
       "description": "Publicly readable, admin-only immutable base64 binary chunks linked to parent cms_media documents."
+    },
+    "/payment_transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/PaymentTransaction" },
+      "description": "Strictly admin-isolated ledger of verified successful Razorpay transactions containing student details and chosen programme."
     }
   }
 }

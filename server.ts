@@ -584,6 +584,201 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // Authenticated Admin route: Fetch successful (captured) payments from Razorpay REST API
+  app.get('/api/admin/razorpay/payments', async (req: Request, res: Response) => {
+    try {
+      res.setHeader('Cache-Control', 'no-store');
+      const token = extractAdminTokenFromHeaders(req);
+      if (!token) {
+        res.status(401).json({ error: 'Administrator authentication is required.' });
+        return;
+      }
+
+      const verifiedUser = await verifyFirebaseIdToken(token);
+      if (!verifiedUser) {
+        res.status(401).json({ error: 'Your administrator session has expired. Please sign in again.' });
+        return;
+      }
+
+      const isAdmin = await isAuthorizedCmsAdmin(verifiedUser, token);
+      if (!isAdmin) {
+        res.status(403).json({ error: 'Only authorized administrators can access payment history.' });
+        return;
+      }
+
+      const keyId = process.env.RAZORPAY_KEY_ID?.trim();
+      const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
+      if (!keyId || !keySecret) {
+        res.json({
+          configured: false,
+          transactions: [],
+          fetchedCount: 0,
+          message:
+            'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Settings > Secrets to sync live transactions directly from Razorpay.',
+        });
+        return;
+      }
+
+      const rawCount = Number(req.query.count ?? 50);
+      const count = Number.isFinite(rawCount) ? Math.min(Math.max(1, Math.floor(rawCount)), 100) : 50;
+      const rawSkip = Number(req.query.skip ?? 0);
+      const skip = Number.isFinite(rawSkip) && rawSkip >= 0 ? Math.floor(rawSkip) : 0;
+
+      const basicAuth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+      const razorpayUrl = `https://api.razorpay.com/v1/payments?count=${count}&skip=${skip}`;
+      const rzpResponse = await fetch(razorpayUrl, {
+        method: 'GET',
+        headers: {
+          Authorization: `Basic ${basicAuth}`,
+          Accept: 'application/json',
+        },
+      });
+
+      if (!rzpResponse.ok) {
+        const errPayload = (await rzpResponse.json().catch(() => null)) as {
+          error?: { description?: string };
+        } | null;
+        const rzpErrMsg =
+          errPayload?.error?.description ||
+          `Razorpay API returned HTTP ${rzpResponse.status}. Check RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.`;
+        res.status(502).json({ error: rzpErrMsg });
+        return;
+      }
+
+      const data = (await rzpResponse.json()) as {
+        items?: Array<{
+          id?: string;
+          order_id?: string | null;
+          status?: string;
+          amount?: number;
+          currency?: string;
+          method?: string;
+          email?: string | null;
+          contact?: string | null;
+          description?: string | null;
+          vpa?: string | null;
+          created_at?: number;
+          notes?: Record<string, unknown> | unknown[];
+        }>;
+      };
+
+      const items = Array.isArray(data.items) ? data.items : [];
+
+      const resolveProgramFromRazorpay = (
+        amountInr: number,
+        notesObj: Record<string, unknown>,
+        description: string
+      ): { programId: string; programName: string; programDuration: string } => {
+        const rawNoteProgram = String(
+          notesObj.program ||
+            notesObj.programme ||
+            notesObj.program_name ||
+            notesObj.programName ||
+            notesObj.plan ||
+            notesObj.track ||
+            ''
+        ).trim();
+        const combined = `${rawNoteProgram} ${description}`.toLowerCase();
+
+        if (combined.includes('advanced') || combined.includes('6 month')) {
+          return { programId: 'advanced', programName: 'ADVANCED', programDuration: '6 MONTHS' };
+        }
+        if (combined.includes('professional') || combined.includes('3 month')) {
+          return { programId: 'professional', programName: 'PROFESSIONAL', programDuration: '3 MONTHS' };
+        }
+        if (combined.includes('foundation') || combined.includes('2 month')) {
+          return { programId: 'foundation', programName: 'FOUNDATION', programDuration: '2 MONTHS' };
+        }
+
+        // Match standard programme fees (base or +18% GST)
+        if (Math.abs(amountInr - 29999) <= 5 || Math.abs(amountInr - 35398.82) <= 5) {
+          return { programId: 'advanced', programName: 'ADVANCED', programDuration: '6 MONTHS' };
+        }
+        if (Math.abs(amountInr - 19999) <= 5 || Math.abs(amountInr - 23598.82) <= 5) {
+          return { programId: 'professional', programName: 'PROFESSIONAL', programDuration: '3 MONTHS' };
+        }
+        if (Math.abs(amountInr - 14999) <= 5 || Math.abs(amountInr - 17698.82) <= 5) {
+          return { programId: 'foundation', programName: 'FOUNDATION', programDuration: '2 MONTHS' };
+        }
+
+        const fallbackName = rawNoteProgram || description || 'Internship Programme';
+        const fallbackSlug =
+          fallbackName
+            .toLowerCase()
+            .replace(/[^a-z0-9-]+/g, '-')
+            .replace(/^-|-$/g, '')
+            .slice(0, 64) || 'programme';
+        return {
+          programId: fallbackSlug,
+          programName: fallbackName.slice(0, 120),
+          programDuration: String(notesObj.duration || notesObj.program_duration || '').trim().slice(0, 40),
+        };
+      };
+
+      const capturedTransactions = items
+        .filter((item) => item && item.status === 'captured' && typeof item.id === 'string' && item.id.trim())
+        .map((item) => {
+          const notesObj: Record<string, unknown> =
+            item.notes && typeof item.notes === 'object' && !Array.isArray(item.notes)
+              ? (item.notes as Record<string, unknown>)
+              : {};
+          const amountInr = Math.round(Number(item.amount || 0)) / 100;
+          const description = typeof item.description === 'string' ? item.description.trim() : '';
+          const program = resolveProgramFromRazorpay(amountInr, notesObj, description);
+
+          const email = String(item.email || notesObj.email || notesObj.student_email || '').trim();
+          const phone = String(
+            item.contact || notesObj.phone || notesObj.mobile || notesObj.student_phone || ''
+          ).trim();
+          const rawName = String(
+            notesObj.student_name ||
+              notesObj.studentName ||
+              notesObj.full_name ||
+              notesObj.fullName ||
+              notesObj.name ||
+              ''
+          ).trim();
+          const studentName =
+            rawName ||
+            (email && email.includes('@') ? email.split('@')[0].replace(/[._-]+/g, ' ') : '') ||
+            'Razorpay Student';
+
+          const paidAt =
+            typeof item.created_at === 'number' && item.created_at > 0
+              ? new Date(item.created_at * 1000).toISOString()
+              : new Date().toISOString();
+
+          return {
+            razorpayPaymentId: String(item.id).trim(),
+            razorpayOrderId: typeof item.order_id === 'string' ? item.order_id.trim() : '',
+            studentName: studentName.slice(0, 120),
+            studentEmail: email.slice(0, 200),
+            studentPhone: phone.slice(0, 30),
+            studentCollege: String(notesObj.college || notesObj.institution || '').trim().slice(0, 160),
+            graduationYear: String(notesObj.graduation_year || notesObj.graduationYear || '').trim().slice(0, 16),
+            programId: program.programId,
+            programName: program.programName,
+            programDuration: program.programDuration,
+            amountInr,
+            currency: String(item.currency || 'INR').toUpperCase().slice(0, 8),
+            paymentMethod: String(item.method || 'other').toLowerCase().slice(0, 40),
+            paidAt,
+            source: 'razorpay_api' as const,
+            notes: description.slice(0, 500),
+          };
+        });
+
+      res.json({
+        configured: true,
+        fetchedCount: capturedTransactions.length,
+        transactions: capturedTransactions,
+      });
+    } catch (err) {
+      console.error('Razorpay payment history sync error:', err);
+      res.status(500).json({ error: 'Unable to fetch Razorpay transactions right now.' });
+    }
+  });
+
   app.post('/api/chat', async (req: Request, res: Response) => {
     try {
       const body = (req.body || {}) as ChatRequestBody;
